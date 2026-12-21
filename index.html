@@ -61,11 +61,13 @@
       <label for="email">Email</label>
       <input type="email" id="email" autocomplete="email" placeholder="you@example.com">
       <div class="acts"><button class="btn" id="sendLink">Email me a sign-in link</button><button class="btn alt" id="gh" hidden>Continue with GitHub</button></div>
-      <div id="codeBox" hidden>
-        <label for="code">Code from the email</label>
-        <input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10">
-        <div class="acts"><button class="btn alt" id="verify">Sign in with code</button></div>
-      </div>
+      <details id="codeBox" class="paste">
+        <summary>Using the installed app? Paste the link here</summary>
+        <p class="hint">An email link opens in your browser, which may not sign in this app. Instead, right-click the link in the email (on a phone, long-press it), choose <b>Copy link</b>, and paste it below. Don't open the link first, because it only works once.</p>
+        <label for="code">Sign-in link from the email</label>
+        <input type="text" id="code" autocomplete="off" spellcheck="false" placeholder="https://…supabase.co/auth/v1/verify?token=…">
+        <div class="acts"><button class="btn alt" id="verify">Sign in</button></div>
+      </details>
     </div>
     <div id="sync-in" hidden>
       <p class="hint">Signed in as <b id="who"></b>. <span id="lastSync"></span></p>

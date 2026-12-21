@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
 const card = $("sync");
 if (!cfg.SUPABASE_URL || !cfg.SUPABASE_KEY || !window.Reps) { if (card) card.hidden = true; }
 else {
-const LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm";
+const LIBS = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm", "https://esm.sh/@supabase/supabase-js@2.120.1"];
 const ref = new URL(cfg.SUPABASE_URL).hostname.split(".")[0];
 const SESSION_KEY = `sb-${ref}-auth-token`;
 let sb = null, user = null, timer = null, busy = null, lastAt = null;
@@ -31,7 +31,10 @@ const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
 
 async function client() {
   if (sb) return sb;
-  const { createClient } = await import(LIB);
+  let mod, last;
+  for (const u of LIBS) { try { mod = await import(u); break; } catch (e) { last = e; } }
+  if (!mod) throw last;
+  const { createClient } = mod;
   sb = createClient(cfg.SUPABASE_URL, cfg.SUPABASE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "implicit" }
   });
@@ -91,18 +94,34 @@ $("sendLink").addEventListener("click", async () => {
     const c = await client();
     const { error } = await c.auth.signInWithOtp({ email, options: { emailRedirectTo: redirect() } });
     if (error) throw error;
-    msg(cfg.EMAIL_CODE ? "Check your email. Tap the link, or type the code below." : "Check your email and tap the link to sign in. On iPhone, open the link and then reopen the app.");
-    if (cfg.EMAIL_CODE) $("codeBox").hidden = false;
+    msg(matchMedia("(display-mode: standalone)").matches
+      ? "Check your email. Copy the sign-in link and paste it below to sign in this app."
+      : "Check your email and tap the link to sign in.");
+    if (matchMedia("(display-mode: standalone)").matches) $("codeBox").open = true;
   } catch (e) { msg("Couldn't send the email: " + (e.message || e)); }
   $("sendLink").disabled = false;
 });
 $("verify").addEventListener("click", async () => {
   try {
     const c = await client();
-    const { error } = await c.auth.verifyOtp({ email: $("email").value.trim(), token: $("code").value.trim(), type: "email" });
+    const raw = $("code").value.trim();
+    let error;
+    if (/^\d{6,10}$/.test(raw)) {
+      // A one-time code, for when the email templates include {{ .Token }}.
+      ({ error } = await c.auth.verifyOtp({ email: $("email").value.trim(), token: raw, type: "email" }));
+    } else {
+      // A pasted email link: https://<project>.supabase.co/auth/v1/verify?token=<hash>&type=magiclink&redirect_to=...
+      let u; try { u = new URL(raw); } catch (e) { throw new Error("paste the whole link, starting with https://"); }
+      // Some mail apps wrap links in a redirect (…/url?q=<real link>); unwrap it.
+      for (const k of ["q", "url", "u"]) { const inner = u.searchParams.get(k); if (inner && /^https?:/.test(inner) && !u.searchParams.get("token")) { u = new URL(inner); break; } }
+      const token_hash = u.searchParams.get("token_hash") || u.searchParams.get("token");
+      if (!token_hash) throw new Error("this doesn't look like the sign-in link from the email");
+      const type = ["magiclink", "signup", "email", "invite"].includes(u.searchParams.get("type")) ? u.searchParams.get("type") : "email";
+      ({ error } = await c.auth.verifyOtp({ token_hash, type }));
+    }
     if (error) throw error;
-    msg("");
-  } catch (e) { msg("That code didn't work: " + (e.message || e)); }
+    $("code").value = ""; msg("");
+  } catch (e) { msg("That didn't work: " + (e.message || e) + ". Links expire after an hour and work once, so send a new one if needed."); }
 });
 $("gh").hidden = !cfg.GITHUB_LOGIN;
 $("gh").addEventListener("click", async () => {

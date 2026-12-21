@@ -10,7 +10,7 @@ It tracks a streak, shows the whole plan as a calendar, and has a mock interview
 
 ## The plan
 
-43 practice days over two months (weekends and chosen days off are rest days and never break the streak):
+60 practice days, from Mon 21 Dec 2026 to Tue 16 Mar 2027. Weekends and chosen days off are rest days and never break the streak:
 
 | Week | Theme | Coding pattern |
 |---|---|---|
@@ -21,8 +21,11 @@ It tracks a streak, shows the whole plan as a calendar, and has a mock interview
 | 5 | Transformers and ML fundamentals | Graphs |
 | 6 | Fine-tuning and serving | Heaps, intervals |
 | 7 | LLMOps and AI system design | Dynamic programming |
-| 8 | Capstone and mock interviews | Mixed review |
-| + | Final review (3 days) | Redo hard problems |
+| 8 | Multimodal and voice | Backtracking |
+| 9 | Shipping AI to production | Greedy |
+| 10 | Advanced RAG and multi-agent | Advanced graphs |
+| 11 | Capstone and mock interviews | Mixed review |
+| 12 | Final review (5 days) | Redo hard problems |
 
 The last day of each week is a ship day: push a small project to GitHub.
 

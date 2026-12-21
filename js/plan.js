@@ -52,6 +52,27 @@ lc:["Kth Largest Element in an Array","K Closest Points to Origin","Task Schedul
 "Cost and safety: rate limits, model fallbacks, caching and PII redaction."],
 ship:"Ship it: two system design write-ups with diagrams you can talk through in 10 minutes.",
 lc:["Climbing Stairs","House Robber","Coin Change","Longest Increasing Subsequence","Word Break"]},
+{t:"Multimodal & voice",code:"Backtracking",build:[
+"Vision: send an image to a multimodal model and extract structured data (a receipt or a chart) as JSON.",
+"Documents: parse a PDF with tables and images, and compare plain text extraction with a vision model.",
+"Speech: transcribe a short recording, then summarise it and pull out action items.",
+"Voice loop: speech to text, LLM, text to speech. Measure the delay at each step."],
+ship:"Ship it: a 'snap and ask' app that answers questions about a photo or a PDF.",
+lc:["Subsets","Permutations","Combination Sum","Generate Parentheses","N-Queens"]},
+{t:"Shipping AI to production",code:"Greedy",build:[
+"Wrap one of your AI apps in a FastAPI service with typed request and response models.",
+"Add a Dockerfile, environment-based config and a health check. Run it in a container.",
+"CI: GitHub Actions that runs tests and your eval set on every push, and fails if scores drop.",
+"Deploy it (Render, Fly.io or Cloud Run) with secrets, rate limits and basic logging."],
+ship:"Ship it: a live URL for your best project, with the deploy steps in the README.",
+lc:["Maximum Subarray","Jump Game","Gas Station","Hand of Straights","Partition Labels"]},
+{t:"Advanced RAG & multi-agent",code:"Advanced graphs",build:[
+"Query rewriting and HyDE: improve retrieval for vague questions and measure it on your eval set.",
+"Agent memory: short-term summary plus long-term facts stored in a vector store.",
+"Multi-agent: a planner that hands sub-tasks to a researcher and a writer. Log every handoff.",
+"Cost and latency budget: route easy questions to a small model, hard ones to a large one."],
+ship:"Ship it: a research assistant that plans, searches and writes a cited report.",
+lc:["Network Delay Time","Redundant Connection","Cheapest Flights Within K Stops","Min Cost to Connect All Points","Word Ladder"]},
 {t:"Capstone & mock interviews",code:"Mixed review",build:[
 "Capstone: choose a project that combines RAG, an agent and evals. Write a one-page spec.",
 "Capstone: build the core pipeline.",
@@ -62,7 +83,9 @@ lc:["LRU Cache","Merge k Sorted Lists","Trapping Rain Water","Word Search","Impl
 window.FIN=[
 ["Review your weakest week: reread your notes and rebuild one piece from memory.","Group Anagrams"],
 ["Full timed mock: 45 minutes coding plus 30 minutes AI system design.","Coin Change"],
-["Write your recap post and plan your next two months.","Course Schedule"]];
+["Mock behavioral round: record yourself answering five questions from Mock, then watch it back.","Minimum Window Substring"],
+["Rebuild your weakest coding pattern: solve three problems from it without hints.","Word Search"],
+["Write your recap post about your 60 days and plan what comes next.","Course Schedule"]];
 window.IQ=[
 ["Behavioral","Tell me about yourself in 90 seconds, aimed at an AI engineer role."],
 ["Concept","What is the difference between tokens and embeddings?"],
@@ -93,4 +116,14 @@ window.IQ=[
 ["Concept","What is a context window, and how do you work around its limits?"],
 ["Concept","How do you spot overfitting, and how do you fix it?"],
 ["Design","Design a RAG pipeline that reflects document changes within 5 minutes."],
-["Behavioral","Where do you want to be in three years?"]];
+["Behavioral","Where do you want to be in three years?"],
+["Concept","How would you get reliable JSON out of a model, and what do you do when it fails?"],
+["Design","Design a voice assistant for customer support. Where does latency come from?"],
+["Behavioral","Tell me about a time you improved something nobody asked you to."],
+["Concept","What is the difference between a multi-agent system and one agent with many tools?"],
+["Design","How would you deploy and roll back a new prompt version safely?"],
+["Concept","How do multimodal models handle images alongside text?"],
+["Behavioral","Tell me about feedback that changed how you work."],
+["Design","Design an eval pipeline that runs on every pull request."],
+["Concept","What is HyDE, and when does query rewriting help retrieval?"],
+["Behavioral","Walk me through the project you'd most like to talk about in this interview."]];

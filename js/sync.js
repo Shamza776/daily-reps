@@ -49,6 +49,10 @@ async function client() {
 }
 
 function paint() {
+  const pill = $("syncPill");
+  pill.hidden = false;
+  pill.classList.toggle("on", !!user);
+  pill.innerHTML = user ? "<i></i>Synced to your account" : "<i></i>Sign in to sync across devices";
   $("sync-out").hidden = !!user;
   $("sync-in").hidden = !user;
   if (user) {
@@ -105,6 +109,12 @@ $("gh").addEventListener("click", async () => {
   const c = await client();
   await c.auth.signInWithOAuth({ provider: "github", options: { redirectTo: redirect() } });
 });
+// The pill on Today jumps to the sign-in card on the Plan tab.
+$("syncPill").addEventListener("click", () => {
+  location.hash = "plan";
+  setTimeout(() => { card.scrollIntoView({ behavior: "smooth", block: "start" }); if (!user) $("email").focus({ preventScroll: true }); }, 50);
+});
+paint();
 $("syncNow").addEventListener("click", () => { msg("Syncing…"); sync(); });
 $("signOut").addEventListener("click", async () => {
   await sb.auth.signOut();

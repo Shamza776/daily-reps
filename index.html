@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Daily reps</title>
-<meta name="description" content="A daily practice app for AI engineering and interview prep: build, code and talk every weekday for two months.">
+<meta name="description" content="A daily practice app for AI engineering and interview prep: build, code and talk every weekday for 60 practice days.">
 <meta name="theme-color" content="#0b1433">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
@@ -29,6 +29,7 @@
     </div>
     <div class="streak"><b id="streak">0</b><span>day streak</span></div>
   </div>
+  <button class="pill" id="syncPill" hidden></button>
   <div class="nav">
     <button id="prev" aria-label="Previous practice day">‹</button>
     <p id="date"></p>
@@ -40,7 +41,7 @@
   <label for="note">One thing I learned</label>
   <textarea id="note" placeholder="Write a sentence. Future you will reread these before interviews."></textarea>
 
-  <h2>Your two months</h2>
+  <h2>Your 60 days</h2>
   <div class="cal" id="cal"></div>
   <div class="key"><span><i style="background:#3b4fd8"></i>1 task</span><span><i style="background:#4fc1c6"></i>2</span><span><i style="background:#f7e463"></i>All 3</span><span><i style="background:#2a1a3a"></i>Missed</span><span><i style="border:1px dashed #5d6aa0"></i>Rest</span></div>
   <div class="stats">
@@ -52,7 +53,7 @@
 
 <section id="v-plan" hidden>
   <h1>The plan</h1>
-  <p class="kick" style="margin-top:10px">Eight themed weeks, then a final review. Each practice day: build something (45 min), solve one coding problem (30 min), answer one interview question out loud (15 min).</p>
+  <p class="kick" style="margin-top:10px">Eleven themed weeks, then a week of final review. Each practice day: build something (45 min), solve one coding problem (30 min), answer one interview question out loud (15 min).</p>
   <div class="card" id="sync">
     <h3>Sync across devices</h3>
     <div id="sync-out">

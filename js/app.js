@@ -1,7 +1,7 @@
 // Daily reps: app logic. Progress is stored in this browser (localStorage).
 {
 const {W,FIN,IQ}=window;
-const N=43;
+const N=W.length*5+FIN.length,NF=W.length*5;
 const pad=n=>String(n).padStart(2,"0");
 const key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
@@ -24,7 +24,7 @@ function save(quiet){try{localStorage.setItem(STORE,JSON.stringify(S))}catch(e){
 function status(t){$("status").textContent=t}
 
 function plan(i){
-  if(i>=40){const f=FIN[i-40];return{wk:"Final review",code:"Redo a hard one",b:f[0],c:f[1],q:IQ[i%IQ.length]}}
+  if(i>=NF){const f=FIN[i-NF];return{wk:"Final review",code:"Redo a hard one",b:f[0],c:f[1],q:IQ[i%IQ.length]}}
   const w=W[Math.floor(i/5)],d=i%5;
   return{wk:`Week ${Math.floor(i/5)+1}: ${w.t}`,code:w.code,b:d<4?w.build[d]:w.ship,c:w.lc[d],q:IQ[i%IQ.length],ship:d==4};
 }
@@ -73,9 +73,9 @@ function render(){
   $("s-days").textContent=dd;$("s-tasks").textContent=tt;$("s-best").textContent=best();
 
   let ph="";
-  for(let w=0;w<9;w++){
-    const a=w*5,b=w<8?a+5:N;if(a>=N)break;
-    const nm=w<8?`Week ${w+1}: ${W[w].t}`:"Final review",sub=w<8?`Coding pattern: ${W[w].code}`:"Redo hard problems and run full mocks";
+  for(let w=0;w<=W.length;w++){
+    const a=w*5,b=w<W.length?a+5:N;if(a>=N)break;
+    const nm=w<W.length?`Week ${w+1}: ${W[w].t}`:"Final review",sub=w<W.length?`Coding pattern: ${W[w].code}`:"Redo hard problems and run full mocks";
     ph+=`<div class="week"><h3>${esc(nm)}</h3><p>${esc(sub)}</p>`;
     for(let i=a;i<b;i++){const q=plan(i),r2=rec(i);ph+=`<button class="row" data-i="${i}"><small>${esc(fmt(parse(P[i]),{day:"numeric",month:"short"}))}</small><span>${esc(q.b)}</span><span class="dots">${["b","c","q"].map(x=>`<i class="${r2[x]?"on":""}"></i>`).join("")}</span></button>`}
     ph+="</div>";

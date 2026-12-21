@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Daily reps</title>
+<meta name="description" content="A daily practice app for AI engineering and interview prep: build, code and talk every weekday for two months.">
+<meta name="theme-color" content="#0b1433">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Daily reps">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main>
+<section id="v-today">
+  <div class="top">
+    <div>
+      <p class="kick" id="kick">Today</p>
+      <h1 id="title">Day 1</h1>
+      <p class="wk" id="wk"></p>
+    </div>
+    <div class="streak"><b id="streak">0</b><span>day streak</span></div>
+  </div>
+  <div class="nav">
+    <button id="prev" aria-label="Previous practice day">‹</button>
+    <p id="date"></p>
+    <button id="next" aria-label="Next practice day">›</button>
+  </div>
+  <p class="banner" id="banner" hidden></p>
+  <div id="tasks"></div>
+  <p class="hint">Busy day? Do just one. Any single task keeps your streak alive. Weekends and days off never break it.</p>
+  <label for="note">One thing I learned</label>
+  <textarea id="note" placeholder="Write a sentence. Future you will reread these before interviews."></textarea>
+
+  <h2>Your two months</h2>
+  <div class="cal" id="cal"></div>
+  <div class="key"><span><i style="background:#3b4fd8"></i>1 task</span><span><i style="background:#4fc1c6"></i>2</span><span><i style="background:#f7e463"></i>All 3</span><span><i style="background:#2a1a3a"></i>Missed</span><span><i style="border:1px dashed #5d6aa0"></i>Rest</span></div>
+  <div class="stats">
+    <div><b id="s-days">0</b><span>days practised</span></div>
+    <div><b id="s-tasks">0</b><span>tasks done</span></div>
+    <div><b id="s-best">0</b><span>best streak</span></div>
+  </div>
+</section>
+
+<section id="v-plan" hidden>
+  <h1>The plan</h1>
+  <p class="kick" style="margin-top:10px">Eight themed weeks, then a final review. Each practice day: build something (45 min), solve one coding problem (30 min), answer one interview question out loud (15 min).</p>
+  <div id="plan"></div>
+  <details>
+    <summary>Settings</summary>
+    <label for="start">Plan start date</label>
+    <input type="date" id="start">
+    <label for="off">Days off besides weekends (month-day, comma separated)</label>
+    <input type="text" id="off" placeholder="12-25, 01-01, 01-17">
+    <div class="acts"><button class="btn alt" id="saveSet">Save settings</button></div>
+    <label>Backup</label>
+    <div class="acts">
+      <button class="btn alt" id="backup">Download backup</button>
+      <label class="btn alt file" style="margin:0">Restore from file<input type="file" id="restore" accept="application/json,.json"></label>
+    </div>
+  </details>
+</section>
+
+<section id="v-mock" hidden>
+  <h1>Mock interview</h1>
+  <p class="kick" style="margin-top:10px">Write your answer as if you were speaking. Then copy a feedback prompt and paste it into Claude.</p>
+  <div class="q"><i id="mtype">Behavioral</i><p id="mq"></p></div>
+  <div class="acts"><button class="btn alt" id="shuffle">Another question</button><button class="btn alt" id="todayQ">Today's question</button></div>
+  <label for="ans">Your answer</label>
+  <textarea id="ans" style="min-height:180px" placeholder="Aim for 1 to 2 minutes of speaking. For behavioral questions use Situation, Task, Action, Result."></textarea>
+  <div class="acts"><button class="btn" id="copy">Copy feedback prompt</button><button class="btn alt" id="doneQ">Mark Talk done</button></div>
+  <p class="hint" id="askHint" aria-live="polite"></p>
+</section>
+<p class="status" id="status"></p>
+</main>
+
+<nav class="tabs">
+  <a href="#today" data-v="today">Today</a>
+  <a href="#plan" data-v="plan">Plan</a>
+  <a href="#mock" data-v="mock">Mock</a>
+</nav>
+<script src="js/plan.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

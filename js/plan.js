@@ -1,0 +1,96 @@
+// Curriculum data. Edit this file to change what you practise.
+// W: one entry per themed week. Each week has 4 build tasks, 1 ship task and 5 coding problems.
+// FIN: final review days, as [build task, coding problem].
+// IQ: interview questions, as [type, question]. One is picked per day in order.
+window.W=[
+{t:"LLM APIs & prompting",code:"Arrays & hashing",build:[
+"Set up a Python project and call an LLM API. Print the answer, tokens used and latency.",
+"Prompt patterns: write zero-shot, few-shot and step-by-step versions of one task and compare outputs.",
+"Structured output: get JSON back, validate it with Pydantic, retry when it is invalid.",
+"Streaming plus a small CLI chat that keeps conversation history and counts tokens."],
+ship:"Ship it: a CLI tool that summarises any text file or URL. Push to GitHub with a README.",
+lc:["Two Sum","Valid Anagram","Group Anagrams","Top K Frequent Elements","Product of Array Except Self"]},
+{t:"Embeddings & RAG",code:"Two pointers & sliding window",build:[
+"Embeddings: embed 50 sentences and find nearest neighbours with cosine similarity in NumPy.",
+"Chunking: compare fixed-size, recursive and heading-based chunking on one long document.",
+"Vector store: load chunks into Chroma, pgvector or FAISS and query it.",
+"Basic RAG: retrieve top-k chunks, put them in the prompt, answer with citations."],
+ship:"Ship it: a 'chat with my notes' RAG app with a simple web UI (Streamlit or FastAPI).",
+lc:["Valid Palindrome","3Sum","Container With Most Water","Longest Substring Without Repeating Characters","Minimum Window Substring"]},
+{t:"Evals & reliability",code:"Stacks & binary search",build:[
+"Write a 20-question golden eval set for your RAG app.",
+"Measure retrieval with recall@k and MRR. Try a reranker or hybrid (BM25) search and compare.",
+"LLM-as-judge: score faithfulness and relevance, then check the judge against your own labels.",
+"Hallucination guards: allow 'I don't know', force citations, test with trick questions."],
+ship:"Ship it: an eval report in your RAG repo README with before and after numbers.",
+lc:["Valid Parentheses","Daily Temperatures","Binary Search","Koko Eating Bananas","Find Minimum in Rotated Sorted Array"]},
+{t:"Agents & tool use",code:"Linked lists & trees",build:[
+"Function calling: give a model two tools (calculator, weather stub) and handle the tool calls.",
+"Write an agent loop from scratch: decide, call a tool, observe, repeat, with a step limit.",
+"Build a small MCP server that exposes one tool and connect it to a client.",
+"Guardrails: validate inputs, restrict tool permissions, test prompt injection attacks."],
+ship:"Ship it: an agent that does a real chore for you, with a 2-minute demo video.",
+lc:["Reverse Linked List","Merge Two Sorted Lists","Invert Binary Tree","Maximum Depth of Binary Tree","Binary Tree Level Order Traversal"]},
+{t:"Transformers & ML fundamentals",code:"Graphs",build:[
+"Work through attention on paper, then implement scaled dot-product attention in NumPy.",
+"Tokenizers: train a tiny BPE tokenizer and look at how text gets split.",
+"Read a small GPT implementation (such as nanoGPT) and annotate each block.",
+"ML refresher: bias and variance, overfitting, precision and recall. Train one scikit-learn model."],
+ship:"Ship it: a notebook or blog post, 'Transformers explained by building one'.",
+lc:["Number of Islands","Clone Graph","Max Area of Island","Course Schedule","Rotting Oranges"]},
+{t:"Fine-tuning & serving",code:"Heaps & intervals",build:[
+"Write a one-page guide: when to prompt, when to use RAG, when to fine-tune.",
+"Prepare and clean a small instruction dataset of 100+ examples.",
+"Fine-tune a small open model with LoRA (Colab is fine) and compare it to the base model.",
+"Serve a model behind an API (vLLM or Ollama). Try a quantized version and note speed and quality."],
+ship:"Ship it: fine-tuned model, eval comparison and serving instructions in one repo.",
+lc:["Kth Largest Element in an Array","K Closest Points to Origin","Task Scheduler","Merge Intervals","Non-overlapping Intervals"]},
+{t:"LLMOps & AI system design",code:"Dynamic programming",build:[
+"Observability: log prompts, latency and cost for one of your apps, with tracing.",
+"Prompt versioning: run two prompt versions against your eval set and pick a winner.",
+"Design an AI support bot for 1M users. Draw it and list the trade-offs.",
+"Cost and safety: rate limits, model fallbacks, caching and PII redaction."],
+ship:"Ship it: two system design write-ups with diagrams you can talk through in 10 minutes.",
+lc:["Climbing Stairs","House Robber","Coin Change","Longest Increasing Subsequence","Word Break"]},
+{t:"Capstone & mock interviews",code:"Mixed review",build:[
+"Capstone: choose a project that combines RAG, an agent and evals. Write a one-page spec.",
+"Capstone: build the core pipeline.",
+"Capstone: add evals, tracing and a clean UI.",
+"Polish GitHub: pin your 3 best repos, update your CV with real numbers from your evals."],
+ship:"Ship it: capstone demo video and README, then apply to 5 roles.",
+lc:["LRU Cache","Merge k Sorted Lists","Trapping Rain Water","Word Search","Implement Trie (Prefix Tree)"]}];
+window.FIN=[
+["Review your weakest week: reread your notes and rebuild one piece from memory.","Group Anagrams"],
+["Full timed mock: 45 minutes coding plus 30 minutes AI system design.","Coin Change"],
+["Write your recap post and plan your next two months.","Course Schedule"]];
+window.IQ=[
+["Behavioral","Tell me about yourself in 90 seconds, aimed at an AI engineer role."],
+["Concept","What is the difference between tokens and embeddings?"],
+["Concept","Explain RAG to a non-technical manager, then to a senior engineer."],
+["Behavioral","Tell me about a project that failed. What did you learn?"],
+["Concept","How would you reduce hallucinations in an LLM app?"],
+["Design","How would you design semantic search over 10 million documents?"],
+["Behavioral","Describe a time you had to learn something new quickly."],
+["Concept","What is attention, and why does its cost grow quadratically with length?"],
+["Concept","How do you evaluate an LLM application when you have no labelled data?"],
+["Behavioral","Tell me about a disagreement with a teammate and how you resolved it."],
+["Concept","When would you fine-tune a model instead of using RAG?"],
+["Design","Design a chatbot that answers questions about a company's internal docs."],
+["Concept","What do temperature and top-p do, and when would you change them?"],
+["Behavioral","What AI project are you proudest of? Walk me through your decisions."],
+["Concept","What is LoRA, and why is it cheaper than full fine-tuning?"],
+["Concept","How does an agent decide which tool to call, and what can go wrong?"],
+["Design","Design the backend of an AI coding assistant. Where are the bottlenecks?"],
+["Behavioral","Tell me about a time you made a decision with incomplete information."],
+["Concept","What is prompt injection, and how do you defend against it?"],
+["Concept","Explain precision and recall with an example from search."],
+["Design","How would you cut the LLM bill of a production app by half?"],
+["Behavioral","Why AI engineering, and why now?"],
+["Concept","What is quantization, and what do you give up?"],
+["Concept","How does a vector database find nearest neighbours quickly?"],
+["Design","Design monitoring for an LLM feature. Which alerts would you set?"],
+["Behavioral","Tell me about a time you shipped under a tight deadline."],
+["Concept","What is a context window, and how do you work around its limits?"],
+["Concept","How do you spot overfitting, and how do you fix it?"],
+["Design","Design a RAG pipeline that reflects document changes within 5 minutes."],
+["Behavioral","Where do you want to be in three years?"]];

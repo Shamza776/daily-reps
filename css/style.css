@@ -55,7 +55,7 @@ textarea{min-height:96px;resize:vertical}
 .row{display:flex;gap:10px;align-items:center;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:10px 0;text-align:left;min-height:44px}
 .row small{flex:none;width:58px;color:var(--dim);font-size:13px}
 .row span{flex:1;font-size:15px}
-.dots{flex:none;display:flex;gap:3px}
+.row .dots{flex:none;display:flex;gap:3px}
 .dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}
 .dots i.on{background:var(--b2)}
 .btn{background:var(--b3);color:#0b1433;border:0;border-radius:14px;padding:12px 18px;font-weight:800;min-height:44px}

@@ -3,7 +3,7 @@
 // and the cached copy is only used offline. Bump VERSION if you change caching itself.
 const VERSION = "v1";
 const CACHE = "daily-reps-" + VERSION;
-const CORE = ["./", "index.html", "css/style.css", "js/plan.js", "js/learn.js", "js/app.js", "js/config.js", "js/sync.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
+const CORE = ["./", "index.html", "css/style.css", "js/plan.js", "js/learn.js", "js/quizbank.js", "js/quiz.js", "js/app.js", "js/config.js", "js/sync.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", e => {
   self.skipWaiting();

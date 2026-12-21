@@ -24,8 +24,14 @@ function merge(a, b) {
     const mine = days[k];
     if (!mine || (r.t || 0) > (mine.t || 0)) days[k] = r;
   }
+  // Quiz results: one record per calendar day, same rule.
+  const quiz = { ...(a.quiz || {}) };
+  for (const [k, r] of Object.entries(b.quiz || {})) {
+    const mine = quiz[k];
+    if (!mine || (r.t || 0) > (mine.t || 0)) quiz[k] = r;
+  }
   const set = (b.st || 0) > (a.st || 0) ? { start: b.start, off: b.off, st: b.st } : {};
-  return { ...a, ...set, days };
+  return { ...a, ...set, days, quiz };
 }
 const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
 

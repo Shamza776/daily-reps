@@ -65,7 +65,7 @@ function render(){
     q:TALK_TIPS[p.q[0]]?`<p><b>${esc(p.q[0])} question.</b> ${esc(TALK_TIPS[p.q[0]])}</p>`:""};
   const sumL={b:"Hint and reading",c:"Hint",q:"How to answer"};
   $("tasks").innerHTML=rows.map(([k,l,m,x])=>{const dk=sel+"-"+k;return`<div class="task"><button class="chk" data-k="${k}" aria-pressed="${!!r[k]}"><span class="box"></span><span><span class="lab"><b>${l}</b><i>${m}</i></span><p class="txt">${esc(x)}</p></span></button>${k=="c"?`<a class="lc" href="${lc(p.c)}" target="_blank" rel="noopener">Open on LeetCode</a>`:""}${extra[k]?`<details class="more" data-d="${dk}"${openD.has(dk)?" open":""}><summary>${sumL[k]}</summary>${extra[k]}</details>`:""}</div>`}).join("");
-  renderQuiz(L,r);
+  if(window.Quiz)window.Quiz.card();
   if(document.activeElement!==$("note"))$("note").value=r.note||"";
 
   const first=parse(S.start),last=parse(P[N-1]);
@@ -95,25 +95,15 @@ function render(){
   if(document.activeElement!==$("off"))$("off").value=S.off.join(", ");
   renderMock();
 }
-// Learning material for practice day i: the week's reading, the day's hint and the day's quiz question.
+// Learning material for practice day i: the week's reading and the day's hint.
 function learnFor(i){
   const w=i<NF?Math.floor(i/5):W.length,d=i<NF?i%5:i-NF,L=LEARN[w]||{};
   return{read:L.read,hint:(L.hints||[])[d],quiz:(L.quiz||[])[d]};
-}
-function renderQuiz(L,r){
-  const box=$("quiz");
-  if(!L.quiz){box.hidden=true;return}
-  box.hidden=false;
-  const [q,opts,ans,why]=L.quiz,picked=r.qz;
-  const done=picked!=null;
-  let right=0,tried=0;P.forEach((_,i)=>{const x=rec(i).qz,lq=learnFor(i).quiz;if(x!=null&&lq){tried++;if(x===lq[2])right++}});
-  box.innerHTML=`<div class="qhead"><h3>Quick quiz</h3><span>${tried?`${right} of ${tried} right so far`:"Doesn't affect your streak"}</span></div><p class="qq">${esc(q)}</p><div class="opts">${opts.map((o,j)=>`<button data-o="${j}" ${done?"disabled":""} class="${done&&j===ans?"right":""}${done&&j===picked&&j!==ans?" wrong":""}">${esc(o)}</button>`).join("")}</div>${done?`<p class="exp"><b>${picked===ans?"Correct.":"Not quite."}</b> ${esc(why)}</p>`:""}`;
 }
 function curQ(){return mockQ!=null?IQ[mockQ]:plan(sel).q}
 function renderMock(){const q=curQ();$("mtype").textContent=q[0];$("mq").textContent=q[1];$("mtip").textContent=TALK_TIPS[q[0]]||""}
 
 $("tasks").addEventListener("click",e=>{const b=e.target.closest(".chk");if(!b)return;const k=b.dataset.k;setDay(P[sel],{[k]:!rec(sel)[k]});render()});
-$("quiz").addEventListener("click",e=>{const b=e.target.closest("[data-o]");if(!b||b.disabled)return;setDay(P[sel],{qz:+b.dataset.o});render()});
 $("note").addEventListener("input",()=>setDay(P[sel],{note:$("note").value}));
 $("prev").addEventListener("click",()=>{if(sel>0){sel--;render()}});
 $("next").addEventListener("click",()=>{if(sel<N-1){sel++;render()}});
@@ -219,6 +209,10 @@ status("Progress is saved on this phone. Sign in under Plan to sync it, or back 
 window.Reps={
   state:()=>S,
   replace(next){S={...DEF,...next};save(true);render()},
+  commit(){save();render()},
+  render:()=>render(),
+  isOff:d=>isOff(d),
+  week:()=>sel==null?0:(sel<NF?Math.floor(sel/5):W.length),
   status
 };
 

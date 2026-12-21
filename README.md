@@ -9,7 +9,7 @@ A small, installable web app that keeps me consistent while I prepare for AI eng
 It also includes:
 
 - **Hints and reading** for every task: a hint for each build task, a reading list for each week, a nudge for each coding problem and tips on structuring each type of interview answer.
-- **A daily quiz**: one multiple-choice question a day on that week's topic, with an explanation.
+- **Quiz lessons with rewards**: 5-question lessons from a bank of 120 questions (`js/learn.js` and `js/quizbank.js`), mixing the current week with review of past mistakes. Missed questions come back at the end of the lesson. You earn XP, combo bonuses, levels, a daily XP goal, a quiz streak, badges and confetti. All of it is worked out from per-day records, so it syncs too.
 - **Mock interviews**: speak your answer (voice typing in Chrome and Edge) or type it, then copy a ready-made feedback prompt into Claude.
 - **A journal**: a note for each day, collected in the Journal tab, where you can search them and export them as Markdown.
 - A streak, a calendar of the whole plan, and optional sign-in so progress syncs across devices.

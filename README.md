@@ -6,7 +6,13 @@ A small, installable web app that keeps me consistent while I prepare for AI eng
 - **Code** (30 min): one LeetCode problem, grouped by pattern
 - **Talk** (15 min): one interview question to answer out loud
 
-It tracks a streak, shows the whole plan as a calendar, and has a mock interview screen that builds a feedback prompt you can paste into an AI assistant.
+It also includes:
+
+- **Hints and reading** for every task: a hint for each build task, a reading list for each week, a nudge for each coding problem and tips on structuring each type of interview answer.
+- **A daily quiz**: one multiple-choice question a day on that week's topic, with an explanation.
+- **Mock interviews**: speak your answer (voice typing in Chrome and Edge) or type it, then copy a ready-made feedback prompt into Claude.
+- **A journal**: a note for each day, collected in the Journal tab, where you can search them and export them as Markdown.
+- A streak, a calendar of the whole plan, and optional sign-in so progress syncs across devices.
 
 ## The plan
 
@@ -61,6 +67,7 @@ Supabase's built-in email only sends to members of your Supabase team, two email
 ## Customise
 
 - Curriculum, coding problems and interview questions: `js/plan.js`
+- Reading links, hints and quiz questions: `js/learn.js`
 - Start date and days off: in the app under **Plan → Settings** (defaults in `js/app.js`)
 - Sync settings: `js/config.js`, sync logic: `js/sync.js`, database: `supabase/schema.sql`
 - Look and feel: `css/style.css`

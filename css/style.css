@@ -31,7 +31,7 @@ a{color:var(--b2)}
 .lab b{font:800 18px "Red Hat Display",sans-serif}
 .lab i{font-style:normal;font-size:13px;color:var(--dim)}
 .txt{margin:4px 0 0}
-.task a{display:block;padding:0 16px 14px 60px;font-size:15px;font-weight:700}
+.task>a{display:block;padding:0 16px 14px 60px;font-size:15px;font-weight:700}
 .hint{color:var(--dim);font-size:14px;margin:4px 0 16px}
 label{display:block;font-weight:700;margin:0 0 6px}
 textarea,input[type=date],input[type=text],input[type=email]{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px}
@@ -87,3 +87,30 @@ details label{margin-top:12px}
 .pill.on i{background:var(--b2)}
 .card details.paste{margin-top:4px;background:transparent;padding:0;border-radius:0}
 .card details.paste summary{color:var(--b2);font-size:14px}
+.more{padding:0 16px 14px 60px;font-size:15px}
+.more summary{color:var(--b2);font-weight:700;font-size:14px;min-height:28px}
+.more p{margin:8px 0;color:var(--ink)}
+.more .sub{color:var(--dim);font-size:13px;font-weight:700;margin:12px 0 4px}
+.more ul{margin:0;padding-left:18px}
+.more li{margin:4px 0}
+.task>a.lc{padding-bottom:8px}
+.task .chk{padding-bottom:10px}
+.quiz{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin:4px 0 16px}
+.qhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.qhead span{font-size:13px;color:var(--dim)}
+.qq{font-weight:700;margin:8px 0 12px}
+.opts{display:grid;gap:8px}
+.opts button{text-align:left;background:#1b2757;border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:44px}
+.opts button:disabled{cursor:default;opacity:.75}
+.opts button.right{background:var(--b2);border-color:var(--b2);color:#0b1433;opacity:1}
+.opts button.wrong{background:#3a1a2a;border-color:var(--b4);opacity:1}
+.exp{margin:12px 0 0;font-size:15px}
+.q small{display:block;margin-top:10px;color:var(--dim);font-size:14px;line-height:1.45}
+.recrow{display:flex;align-items:center;gap:12px;margin:4px 0}
+.recrow span{font-weight:700;color:var(--dim);font-variant-numeric:tabular-nums}
+#rec.live{background:var(--b4);border-color:var(--b4);color:#fff}
+.entry{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.entry small{color:var(--b2);font-weight:700;font-size:13px}
+.entry p{margin:6px 0 0;white-space:pre-wrap}
+.entry .ansq{color:var(--dim);font-size:14px}
+#v-journal input{margin-bottom:4px}

@@ -1,6 +1,7 @@
 // Daily reps: app logic. Progress is stored in this browser (localStorage).
 {
 const {W,FIN,IQ}=window;
+const LEARN=window.LEARN||[],CODE_HINTS=window.CODE_HINTS||{},TALK_TIPS=window.TALK_TIPS||{};
 const N=W.length*5+FIN.length,NF=W.length*5;
 const pad=n=>String(n).padStart(2,"0");
 const key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -55,7 +56,16 @@ function render(){
   else if(isOff(parse(t))){ban.hidden=false;ban.textContent=`Today is a rest day. Your streak is safe. Next up is ${fmt(parse(P[defSel()]))}.`}
   else ban.hidden=true;
   const rows=[["b","Build",p.ship?"Ship day":"45 min",p.b],["c","Code","30 min",`${p.c}. Pattern: ${p.code}.`],["q","Talk","15 min",`${p.q[1]} Answer out loud, or write it in Mock.`]];
-  $("tasks").innerHTML=rows.map(([k,l,m,x])=>`<div class="task"><button class="chk" data-k="${k}" aria-pressed="${!!r[k]}"><span class="box"></span><span><span class="lab"><b>${l}</b><i>${m}</i></span><p class="txt">${esc(x)}</p></span></button>${k=="c"?`<a href="${lc(p.c)}" target="_blank" rel="noopener">Open on LeetCode</a>`:""}</div>`).join("");
+  // Keep hint panels open across re-renders (ticking a task re-renders the list).
+  const openD=new Set([...document.querySelectorAll("#tasks details[open]")].map(d=>d.dataset.d));
+  const L=learnFor(sel),reads=(L.read||[]).map(([t2,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t2)}</a></li>`).join("");
+  const extra={
+    b:(L.hint?`<p>${esc(L.hint)}</p>`:"")+(reads?`<p class="sub">Reading for this week</p><ul>${reads}</ul>`:""),
+    c:CODE_HINTS[p.c]?`<p>${esc(CODE_HINTS[p.c])}</p>`:"",
+    q:TALK_TIPS[p.q[0]]?`<p><b>${esc(p.q[0])} question.</b> ${esc(TALK_TIPS[p.q[0]])}</p>`:""};
+  const sumL={b:"Hint and reading",c:"Hint",q:"How to answer"};
+  $("tasks").innerHTML=rows.map(([k,l,m,x])=>{const dk=sel+"-"+k;return`<div class="task"><button class="chk" data-k="${k}" aria-pressed="${!!r[k]}"><span class="box"></span><span><span class="lab"><b>${l}</b><i>${m}</i></span><p class="txt">${esc(x)}</p></span></button>${k=="c"?`<a class="lc" href="${lc(p.c)}" target="_blank" rel="noopener">Open on LeetCode</a>`:""}${extra[k]?`<details class="more" data-d="${dk}"${openD.has(dk)?" open":""}><summary>${sumL[k]}</summary>${extra[k]}</details>`:""}</div>`}).join("");
+  renderQuiz(L,r);
   if(document.activeElement!==$("note"))$("note").value=r.note||"";
 
   const first=parse(S.start),last=parse(P[N-1]);
@@ -85,10 +95,25 @@ function render(){
   if(document.activeElement!==$("off"))$("off").value=S.off.join(", ");
   renderMock();
 }
+// Learning material for practice day i: the week's reading, the day's hint and the day's quiz question.
+function learnFor(i){
+  const w=i<NF?Math.floor(i/5):W.length,d=i<NF?i%5:i-NF,L=LEARN[w]||{};
+  return{read:L.read,hint:(L.hints||[])[d],quiz:(L.quiz||[])[d]};
+}
+function renderQuiz(L,r){
+  const box=$("quiz");
+  if(!L.quiz){box.hidden=true;return}
+  box.hidden=false;
+  const [q,opts,ans,why]=L.quiz,picked=r.qz;
+  const done=picked!=null;
+  let right=0,tried=0;P.forEach((_,i)=>{const x=rec(i).qz,lq=learnFor(i).quiz;if(x!=null&&lq){tried++;if(x===lq[2])right++}});
+  box.innerHTML=`<div class="qhead"><h3>Quick quiz</h3><span>${tried?`${right} of ${tried} right so far`:"Doesn't affect your streak"}</span></div><p class="qq">${esc(q)}</p><div class="opts">${opts.map((o,j)=>`<button data-o="${j}" ${done?"disabled":""} class="${done&&j===ans?"right":""}${done&&j===picked&&j!==ans?" wrong":""}">${esc(o)}</button>`).join("")}</div>${done?`<p class="exp"><b>${picked===ans?"Correct.":"Not quite."}</b> ${esc(why)}</p>`:""}`;
+}
 function curQ(){return mockQ!=null?IQ[mockQ]:plan(sel).q}
-function renderMock(){const q=curQ();$("mtype").textContent=q[0];$("mq").textContent=q[1]}
+function renderMock(){const q=curQ();$("mtype").textContent=q[0];$("mq").textContent=q[1];$("mtip").textContent=TALK_TIPS[q[0]]||""}
 
 $("tasks").addEventListener("click",e=>{const b=e.target.closest(".chk");if(!b)return;const k=b.dataset.k;setDay(P[sel],{[k]:!rec(sel)[k]});render()});
+$("quiz").addEventListener("click",e=>{const b=e.target.closest("[data-o]");if(!b||b.disabled)return;setDay(P[sel],{qz:+b.dataset.o});render()});
 $("note").addEventListener("input",()=>setDay(P[sel],{note:$("note").value}));
 $("prev").addEventListener("click",()=>{if(sel>0){sel--;render()}});
 $("next").addEventListener("click",()=>{if(sel<N-1){sel++;render()}});
@@ -122,18 +147,66 @@ $("copy").addEventListener("click",async()=>{
   const a=$("ans").value.trim(),q=curQ();
   if(a.length<30){$("askHint").textContent="Write a bit more first, at least a few sentences.";return}
   const prompt=`You are a senior interviewer hiring an AI engineer. Give honest, specific, encouraging feedback.\n\nQuestion type: ${q[0]}\nQuestion: ${q[1]}\n\nMy answer:\n"""\n${a}\n"""\n\nReply in under 220 words:\nScore: N/5\nWhat worked\nWhat was missing\nA stronger answer would (3 bullets)\nOne follow-up an interviewer might ask`;
-  try{await navigator.clipboard.writeText(prompt);$("askHint").textContent="Copied. Paste it into Claude to get feedback."}
-  catch(e){$("askHint").textContent="Couldn't copy automatically. Select your answer and copy it by hand."}
+  const open=' <a href="https://claude.ai/new" target="_blank" rel="noopener">Open Claude</a>';
+  try{await navigator.clipboard.writeText(prompt);$("askHint").innerHTML="Copied. Paste it into Claude to get feedback."+open}
+  catch(e){$("askHint").innerHTML="Couldn't copy automatically. Select your answer, copy it by hand and paste it into Claude."+open}
 });
 $("doneQ").addEventListener("click",()=>{
   if(mockQ!=null){$("askHint").textContent="Switch to today's question to tick off today's Talk task.";return}
   setDay(P[sel],{q:true,ans:$("ans").value.slice(0,4000)});render();$("askHint").textContent="Today's Talk task is ticked off.";
 });
 
+// Voice answers: the browser's speech recognition types what you say into the answer box.
+// Chrome and Edge support it (audio is processed by the browser's speech service). Elsewhere the button stays hidden.
+{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const btn=$("rec"),tm=$("recT");
+  if(!SR){$("recNote").textContent="Voice typing isn't available in this browser. Try Chrome, or use your keyboard's microphone button."}
+  else{
+    btn.hidden=false;
+    let rec=null,on=false,t0=0,tick=null,base="";
+    const stop=()=>{on=false;if(rec)rec.stop();clearInterval(tick);btn.textContent="Record answer";btn.classList.remove("live");try{localStorage.setItem("reps-ans",$("ans").value)}catch(e){}};
+    const startOne=()=>{
+      rec=new SR();rec.lang=navigator.language||"en-US";rec.continuous=true;rec.interimResults=true;
+      base=$("ans").value;if(base&&!/\s$/.test(base))base+=" ";
+      rec.onresult=e=>{let fin="",tmp="";for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=x;else tmp+=x}
+        if(fin){base+=fin.trim()+" "}$("ans").value=base+tmp};
+      rec.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){$("recNote").textContent="Microphone access was blocked. Allow it in your browser's site settings to record.";stop()}};
+      rec.onend=()=>{if(on)startOne()};  // Chrome stops after a pause; keep going until you press Stop.
+      rec.start();
+    };
+    btn.addEventListener("click",()=>{
+      if(on){stop();return}
+      on=true;t0=Date.now();btn.textContent="Stop";btn.classList.add("live");startOne();
+      tm.textContent="0:00";clearInterval(tick);tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);tm.textContent=`${Math.floor(s/60)}:${pad(s%60)}`},500);
+    });
+  }
+}
+
+// Journal: every day's note in one place, with search and Markdown export.
+function renderJournal(){
+  const f=$("jq").value.trim().toLowerCase();
+  const items=P.map((k,i)=>({k,i,r:rec(i)})).filter(x=>x.r.note||x.r.ans).reverse();
+  const shown=items.filter(x=>!f||((x.r.note||"")+" "+(x.r.ans||"")).toLowerCase().includes(f));
+  $("jcount").textContent=items.length?`${items.length} ${items.length==1?"entry":"entries"}`:"";
+  $("jlist").innerHTML=shown.length?shown.map(({k,i,r})=>`<button class="entry" data-i="${i}"><small>${esc(fmt(parse(k),{weekday:"short",day:"numeric",month:"short"}))} · Day ${i+1} · ${esc(plan(i).wk)}</small>${r.note?`<p>${esc(r.note)}</p>`:""}${r.ans?`<p class="ansq"><b>Interview answer:</b> ${esc(r.ans.length>240?r.ans.slice(0,240)+"…":r.ans)}</p>`:""}</button>`).join("")
+    :`<p class="hint">${items.length?"No entries match your search.":"Nothing yet. Write a line in \"One thing I learned\" on the Today tab and it shows up here."}</p>`;
+}
+$("jq").addEventListener("input",renderJournal);
+$("jlist").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b){sel=+b.dataset.i;location.hash="today";render();scrollTo(0,0)}});
+$("jexport").addEventListener("click",()=>{
+  const md=["# Daily reps journal",""].concat(P.map((k,i)=>({k,i,r:rec(i)})).filter(x=>x.r.note||x.r.ans).map(({k,i,r})=>
+    `## Day ${i+1}, ${fmt(parse(k),{weekday:"long",day:"numeric",month:"long",year:"numeric"})}\n_${plan(i).wk}_\n\n${r.note||""}${r.ans?`\n\n**Interview answer** (${plan(i).q[1]})\n\n${r.ans}`:""}\n`)).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([md],{type:"text/markdown"}));a.download=`daily-reps-journal-${tk()}.md`;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+});
+
 // Tabs, routed on the URL hash.
+const VIEWS=["today","plan","mock","journal"];
 function route(){
-  const v=["today","plan","mock"].includes(location.hash.slice(1))?location.hash.slice(1):"today";
-  for(const x of["today","plan","mock"])$("v-"+x).hidden=x!==v;
+  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"today";
+  for(const x of VIEWS)$("v-"+x).hidden=x!==v;
+  if(v==="journal")renderJournal();
   document.querySelectorAll(".tabs a").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
 }
 addEventListener("hashchange",route);

@@ -38,8 +38,9 @@
   <p class="banner" id="banner" hidden></p>
   <div id="tasks"></div>
   <p class="hint">Busy day? Do just one. Any single task keeps your streak alive. Weekends and days off never break it.</p>
+  <div class="quiz" id="quiz" hidden></div>
   <label for="note">One thing I learned</label>
-  <textarea id="note" placeholder="Write a sentence. Future you will reread these before interviews."></textarea>
+  <textarea id="note" placeholder="Write a sentence or two. It's saved to your Journal, and future you will reread these before interviews."></textarea>
 
   <h2>Your 60 days</h2>
   <div class="cal" id="cal"></div>
@@ -94,12 +95,22 @@
 <section id="v-mock" hidden>
   <h1>Mock interview</h1>
   <p class="kick" style="margin-top:10px">Write your answer as if you were speaking. Then copy a feedback prompt and paste it into Claude.</p>
-  <div class="q"><i id="mtype">Behavioral</i><p id="mq"></p></div>
+  <div class="q"><i id="mtype">Behavioral</i><p id="mq"></p><small id="mtip"></small></div>
   <div class="acts"><button class="btn alt" id="shuffle">Another question</button><button class="btn alt" id="todayQ">Today's question</button></div>
+  <div class="recrow"><button class="btn alt" id="rec" hidden>Record answer</button><span id="recT" aria-live="off"></span></div>
+  <p class="hint" id="recNote">Tap Record and speak your answer. Your words are typed into the box below.</p>
   <label for="ans">Your answer</label>
   <textarea id="ans" style="min-height:180px" placeholder="Aim for 1 to 2 minutes of speaking. For behavioral questions use Situation, Task, Action, Result."></textarea>
-  <div class="acts"><button class="btn" id="copy">Copy feedback prompt</button><button class="btn alt" id="doneQ">Mark Talk done</button></div>
+  <div class="acts"><button class="btn" id="copy">Get feedback in Claude</button><button class="btn alt" id="doneQ">Mark Talk done</button></div>
   <p class="hint" id="askHint" aria-live="polite"></p>
+</section>
+<section id="v-journal" hidden>
+  <h1>Journal</h1>
+  <p class="kick" style="margin-top:10px">Everything you wrote in "One thing I learned", plus answers you saved in Mock. Reread it before interviews.</p>
+  <label for="jq">Search</label>
+  <input type="text" id="jq" placeholder="Search your notes" autocomplete="off">
+  <div class="acts"><button class="btn alt" id="jexport">Export as Markdown</button><span class="hint" id="jcount" style="align-self:center;margin:0"></span></div>
+  <div id="jlist"></div>
 </section>
 <p class="status" id="status"></p>
 </main>
@@ -108,8 +119,10 @@
   <a href="#today" data-v="today">Today</a>
   <a href="#plan" data-v="plan">Plan</a>
   <a href="#mock" data-v="mock">Mock</a>
+  <a href="#journal" data-v="journal">Journal</a>
 </nav>
 <script src="js/plan.js"></script>
+<script src="js/learn.js"></script>
 <script src="js/app.js"></script>
 <script src="js/config.js"></script>
 <script src="js/sync.js"></script>

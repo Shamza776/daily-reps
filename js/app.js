@@ -20,7 +20,7 @@ function load(){
   try{const c=JSON.parse(localStorage.getItem(STORE)||"null");if(c&&c.days)return{...DEF,...c}}catch(e){}
   return structuredClone(DEF);
 }
-function save(){try{localStorage.setItem(STORE,JSON.stringify(S))}catch(e){status("Couldn't save. Storage may be full or blocked.")}}
+function save(quiet){try{localStorage.setItem(STORE,JSON.stringify(S))}catch(e){status("Couldn't save. Storage may be full or blocked.")}if(!quiet)dispatchEvent(new Event("reps:saved"))}
 function status(t){$("status").textContent=t}
 
 function plan(i){
@@ -37,7 +37,7 @@ function lastIdx(){const t=tk();let j=-1;P.forEach((k,i)=>{if(k<=t)j=i});return 
 function streak(){let j=lastIdx();if(j>=0&&P[j]==tk()&&!cnt(j))j--;let s=0;while(j>=0&&cnt(j)){s++;j--}return s}
 function best(){let b=0,s=0;for(let i=0;i<=Math.min(lastIdx(),N-1);i++){s=cnt(i)?s+1:0;b=Math.max(b,s)}return b}
 function defSel(){const t=tk();const i=P.findIndex(k=>k>=t);return i<0?N-1:i}
-function setDay(k,patch){S.days[k]={...(S.days[k]||{}),...patch};save()}
+function setDay(k,patch){S.days[k]={...(S.days[k]||{}),...patch,t:Date.now()};save()}
 
 function render(){
   build();
@@ -97,7 +97,7 @@ $("plan").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b
 $("saveSet").addEventListener("click",()=>{
   const s=$("start").value;if(s)S.start=s;
   S.off=$("off").value.split(",").map(x=>x.trim()).filter(x=>/^\d\d-\d\d$/.test(x));
-  sel=null;save();render();status("Settings saved.");
+  S.st=Date.now();sel=null;save();render();status("Settings saved.");
 });
 
 // Backup and restore, so progress can move to a new phone.
@@ -140,7 +140,14 @@ addEventListener("hashchange",route);
 // Re-render when the app comes back to the foreground, so "today" is right after midnight.
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){sel=null;render()}});
 route();render();
-status("Progress is saved on this phone. Use Settings to back it up.");
+status("Progress is saved on this phone. Sign in under Plan to sync it, or back it up in Settings.");
+
+// Hooks for js/sync.js: read the state, and swap in a merged copy after syncing.
+window.Reps={
+  state:()=>S,
+  replace(next){S={...DEF,...next};save(true);render()},
+  status
+};
 
 // Service worker: makes the app installable and picks up new versions automatically.
 if("serviceWorker" in navigator){

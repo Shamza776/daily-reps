@@ -39,14 +39,27 @@ It opens full screen like a normal app and works offline.
 
 Every push to `main` redeploys to GitHub Pages through `.github/workflows/pages.yml`. The service worker (`sw.js`) fetches from the network first, so the installed app picks up the new version the next time it is opened online. No app store, no reinstall.
 
-## Your data
+## Your data and sync
 
-Progress lives in your browser's local storage on that device. Nothing is sent anywhere. Use **Plan → Settings → Download backup** to save it and **Restore from file** on a new phone.
+Progress is always saved on the device first, so the app works offline. Signing in under **Plan → Sync across devices** (an emailed sign-in link, no password) also saves it to your own account and keeps your phone and laptop in step. For each day, the most recent change wins, so ticking tasks on two devices doesn't overwrite either one.
+
+Without signing in, nothing leaves the device. **Plan → Settings → Download backup** and **Restore from file** still work either way.
+
+### Setting up sync (for your own copy)
+
+Sync uses a free [Supabase](https://supabase.com) project:
+
+1. In the Supabase SQL Editor, run `supabase/schema.sql`. It creates one `progress` row per person, protected by row-level security.
+2. Under Authentication → URL Configuration, set the Site URL to your GitHub Pages address and add it to the Redirect URLs.
+3. Put your project URL and publishable key in `js/config.js`. The publishable key is meant to be public, because row-level security does the protecting.
+
+Supabase's built-in email only sends to members of your Supabase team, two emails an hour. To let anyone sign in, add a custom SMTP provider (Authentication → Emails → SMTP Settings) or turn on GitHub sign-in (`GITHUB_LOGIN` in `js/config.js`).
 
 ## Customise
 
 - Curriculum, coding problems and interview questions: `js/plan.js`
 - Start date and days off: in the app under **Plan → Settings** (defaults in `js/app.js`)
+- Sync settings: `js/config.js`, sync logic: `js/sync.js`, database: `supabase/schema.sql`
 - Look and feel: `css/style.css`
 
 ## Run locally

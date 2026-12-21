@@ -34,7 +34,7 @@ a{color:var(--b2)}
 .task a{display:block;padding:0 16px 14px 60px;font-size:15px;font-weight:700}
 .hint{color:var(--dim);font-size:14px;margin:4px 0 16px}
 label{display:block;font-weight:700;margin:0 0 6px}
-textarea,input[type=date],input[type=text]{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px}
+textarea,input[type=date],input[type=text],input[type=email]{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px}
 textarea{min-height:96px;resize:vertical}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .cal span{font-size:12px;color:var(--dim);text-align:center}
@@ -79,3 +79,6 @@ details label{margin-top:12px}
 .file{display:inline-flex;align-items:center}
 .file input{position:absolute;width:1px;height:1px;opacity:0}
 .file:focus-within{outline:3px solid var(--b3);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:18px 0 12px}
+.card .hint{margin:6px 0 12px}
+.card .hint:empty{display:none}

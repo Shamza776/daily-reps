@@ -21,7 +21,10 @@ const levelOf = xp => { let n = 1; while (xp >= need(n + 1)) n++; return n; };
 
 // Every question gets a stable id: "<week>-<position>".
 const ALL = [];
-LEARN.forEach((w, wi) => (w.quiz || []).forEach((q, qi) => ALL.push({ id: wi + "-" + qi, w: wi, q })));
+LEARN.forEach((w, wi) => {
+  (w.quiz || []).forEach((q, qi) => ALL.push({ id: wi + "-" + qi, w: wi, q }));
+  (w.gen || []).forEach(q => ALL.push({ id: q[4], w: wi, q }));   // generated coding-pattern questions (quizbank2.js)
+});
 const byId = Object.fromEntries(ALL.map(x => [x.id, x]));
 
 const Q = () => { const S = R.state(); if (!S.quiz || typeof S.quiz !== "object") S.quiz = {}; return S.quiz; };
@@ -76,24 +79,31 @@ function card() {
     <div class="lvl"><b>Level ${lv}</b> · ${esc(LEVELS[Math.min(lv - 1, LEVELS.length - 1)])}<span>${s.xp} XP · ${hi - s.xp} to level ${lv + 1}</span></div>
     <div class="bar" aria-label="Level progress"><i style="width:${Math.round((s.xp - lo) / (hi - lo) * 100)}%"></i></div>
     <div class="goal"><span>Today</span><div class="bar small${goalPct >= 100 ? " done" : ""}"><i style="width:${goalPct}%"></i></div><span>${n}/${target} questions</span></div>
-    <div class="acts"><button class="btn" id="qStart5">Quick 5</button><button class="btn alt" id="qStart10">Go for 10</button></div>
+    <div class="acts"><button class="btn" id="qStart5">Quick 5</button><button class="btn alt" id="qStart10">Go for 10</button><button class="btn alt" id="qStart0">Keep going ∞</button></div>
     <p class="hint" style="margin:0 0 8px">${s.mastered} of ${ALL.length} mastered (right on 2 days)${s.answered ? ` · ${Math.round(s.right / s.answered * 100)}% right overall` : ""}</p>
     <div class="badges">${BADGES.map(b => `<span class="badge${got.has(b[0]) ? " on" : ""}" title="${esc(b[2] + ": " + b[3])}"><i>${b[1]}</i><small>${esc(b[2])}</small></span>`).join("")}</div>`;
   $("qStart5").onclick = () => start(NUDGE);
   $("qStart10").onclick = () => start(STRETCH);
+  $("qStart0").onclick = () => start(0);
 }
 
 // ---- Picking questions ----
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-function pick(LESSON) {
+// Never repeat a question while there are ones you haven't seen. Order of preference:
+// missed last time (but not already today) > never seen (this week's topic, then earlier weeks, then later weeks)
+// > seen but not mastered > mastered > anything already asked today or in this session.
+function pick(n, skip) {
   const w = Math.min(R.week(), LEARN.length - 1), { hist } = stats();
-  // Lower score = asked sooner: wrong last time, then never seen, then seen, then mastered.
-  const score = x => { const h = hist[x.id]; if (!h) return 1 + Math.random(); if (h.last === false) return Math.random(); if (h.right >= 2 && h.last) return 4 + Math.random(); return 2 + Math.random(); };
-  const by = list => list.map(x => [score(x), x]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
-  const cur = by(ALL.filter(x => x.w === w)), past = by(ALL.filter(x => x.w < w));
-  const nPast = Math.min(Math.round(LESSON * 0.4), past.length);
-  let set = cur.slice(0, LESSON - nPast).concat(past.slice(0, nPast));
-  if (set.length < LESSON) set = set.concat(by(ALL.filter(x => !set.includes(x))).slice(0, LESSON - set.length));
+  const asked = new Set([...Object.keys((Q()[today()] || {}).qa || {}), ...(skip || [])]);
+  const score = x => {
+    const h = hist[x.id], r = Math.random();
+    if (asked.has(x.id)) return 9 + r;
+    if (h && h.last === false) return 0 + r;
+    if (!h) return 1 + (x.w === w ? 0 : x.w < w ? 1 : 2) + r;
+    if (h.right >= 2 && h.last) return 6 + r;
+    return 4 + r;
+  };
+  const set = ALL.map(x => [score(x), x]).sort((a, b) => a[0] - b[0]).slice(0, n).map(p => p[1]);
   return shuffle(set).map(x => {
     const order = shuffle([0, 1, 2, 3]);
     return { id: x.id, w: x.w, text: x.q[0], opts: order.map(i => x.q[1][i]), ans: order.indexOf(x.q[2]), why: x.q[3], retry: false };
@@ -103,10 +113,11 @@ function pick(LESSON) {
 // ---- A lesson ----
 let L = null;
 let lastSize = NUDGE;
+// size 0 means "keep going": questions keep coming until you press ✕.
 function start(size) {
-  size = size || lastSize; lastSize = size;
-  const before = stats();
-  L = { qs: pick(size), i: 0, total: size, done: 0, xp: 0, right: 0, firstTry: 0, combo: 0, best: 0, missed: new Set(), before, answered: false };
+  size = size == null ? lastSize : size; lastSize = size;
+  const before = stats(), endless = size === 0;
+  L = { endless, qs: pick(endless ? 10 : size), i: 0, total: endless ? 0 : size, done: 0, xp: 0, right: 0, firstTry: 0, combo: 0, best: 0, missed: new Set(), before, answered: false };
   $("lesson").hidden = false; document.body.classList.add("locked");
   show();
 }
@@ -119,7 +130,7 @@ function record(id, ok, xpGain) {
 function show() {
   const q = L.qs[L.i];
   L.answered = false;
-  $("lsBar").style.width = Math.round(L.done / L.total * 100) + "%";
+  $("lsBar").style.width = barW() + "%"; $("lsCount").textContent = L.endless ? `${L.done} answered` : `${L.done}/${L.total}`;
   $("lsCombo").textContent = L.combo >= 2 ? `🔥 ${L.combo} in a row` : "";
   $("lsBody").innerHTML = `${q.retry ? `<p class="again">Let's try this one again</p>` : ""}<p class="lq">${esc(q.text)}</p>
     <div class="opts big">${q.opts.map((o, j) => `<button data-o="${j}">${esc(o)}</button>`).join("")}</div>`;
@@ -147,17 +158,22 @@ function answer(j) {
   const praise = ["Nice!", "Correct!", "Great job!", "Spot on!", "You got it!"][Math.floor(Math.random() * 5)];
   $("lsFoot").className = "lfoot " + (ok ? "good" : "bad");
   $("lsFoot").innerHTML = `<div><b>${ok ? `${praise} +${gain} XP${extra}` : q.retry ? "Not this time. Moving on." : "Not quite. You'll see it again at the end."}</b>
-    <p>${ok ? "" : `Answer: ${esc(q.opts[q.ans])}. `}${esc(q.why)}</p></div><button class="btn" id="lsNext">Continue</button>`;
-  $("lsBar").style.width = Math.round(L.done / L.total * 100) + "%";
+    <p>${ok ? "" : `Answer: ${esc(q.opts[q.ans])}. `}${esc(q.why)}</p>
+    <p><button class="ask" data-ask="${esc(`I'm studying AI engineering. Quiz question: "${q.text}" The correct answer is "${q.opts[q.ans]}"${ok ? "" : ` and I chose "${q.opts[j]}"`}. Explain why, with a simple example, and give me one follow-up question to check I understand.`)}">Ask Claude about this</button><span class="askmsg"></span></p></div><button class="btn" id="lsNext">Continue</button>`;
+  $("lsBar").style.width = barW() + "%"; $("lsCount").textContent = L.endless ? `${L.done} answered` : `${L.done}/${L.total}`;
   $("lsCombo").textContent = L.combo >= 2 ? `🔥 ${L.combo} in a row` : "";
   $("lsNext").focus({ preventScroll: true });
 }
 function next() {
+  if (L.endless && L.i >= L.qs.length - 2) L.qs = L.qs.concat(pick(10, L.qs.map(q => q.id)));
   if (L.i < L.qs.length - 1) { L.i++; show(); return; }
   finish();
 }
+const barW = () => L.endless ? (L.done % 10) * 10 : Math.round(L.done / L.total * 100);
 function finish() {
-  const perfect = L.firstTry === L.total;
+  if (L.endless) L.total = L.done;
+  if (!L.total) { close(); return; }
+  const perfect = L.firstTry === L.total && L.total >= NUDGE;
   const bonus = XP.lesson + (perfect ? XP.perfect : 0);
   const qz = Q(), d = qz[today()];
   d.xp += bonus; d.l = (d.l || 0) + 1; if (perfect) d.p = (d.p || 0) + 1; d.t = Date.now();
@@ -175,7 +191,7 @@ function finish() {
     ${hit(STRETCH) ? `<p class="up">🎯 10 questions today. Brilliant consistency.</p>` : hit(NUDGE) ? `<p class="up">🎯 Today's nudge done: 5 questions. That's a quiz day, ${after.weekDays} this week.</p>` : ""}
     ${fresh.map(b => `<p class="up">${b[1]} New badge: <b>${esc(b[2])}</b>. ${esc(b[3])}.</p>`).join("")}
   </div>`;
-  $("lsFoot").className = "lfoot"; $("lsFoot").innerHTML = `<button class="btn alt" id="lsDone">Done</button><button class="btn" id="lsMore">Another lesson</button>`;
+  $("lsFoot").className = "lfoot"; $("lsFoot").innerHTML = `<button class="btn alt" id="lsDone">Done</button><button class="btn" id="lsMore">${L.endless ? "Keep going" : "Another lesson"}</button>`;
   burst(perfect || fresh.length || lvAfter > lvBefore ? 90 : 50);
 }
 
@@ -198,7 +214,11 @@ $("lesson").addEventListener("click", e => {
   else if (e.target.id === "lsDone") close();
   else if (e.target.id === "lsMore") start();
 });
-$("lsClose").addEventListener("click", () => { if (!L || L.done === 0 || confirm("Quit this lesson? XP you've earned so far is kept.")) close(); });
+$("lsClose").addEventListener("click", () => {
+  if (!L) return;
+  if (L.endless) { if ($("lsDone")) close(); else finish(); return; }   // keep going: ✕ ends the run and shows your results
+  if (L.done === 0 || $("lsDone") || confirm("Quit this lesson? XP you've earned so far is kept.")) close();
+});
 addEventListener("keydown", e => {
   if (!L || $("lesson").hidden) return;
   if (e.key === "Escape") $("lsClose").click();

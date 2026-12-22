@@ -171,3 +171,11 @@ body.locked{overflow:hidden}
 .cu:not(.main) .btn{min-height:36px;padding:6px 12px;font-size:14px}
 details.all{margin-top:10px;background:transparent;padding:0}
 details.all summary{color:var(--b2);font-size:14px}
+.lcount{font-size:13px;color:var(--dim);font-weight:700;white-space:nowrap}
+.ltop #lsCombo:empty{min-width:0}
+.saverow{display:flex;align-items:center;gap:12px;margin:8px 0 4px;flex-wrap:wrap}
+.saverow .hint{margin:0}
+#jnote{margin-bottom:0}
+.ask{background:none;border:0;padding:0;color:var(--b2);font-weight:700;font-size:14px;text-decoration:underline;min-height:32px}
+.askmsg{display:block;font-size:13px;color:var(--dim)}
+#v-journal label[for=jq]{margin-top:18px}

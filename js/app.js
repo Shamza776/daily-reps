@@ -80,7 +80,7 @@ function render(){
     c:CODE_HINTS[p.c]?`<p>${esc(CODE_HINTS[p.c])}</p>`:"",
     q:TALK_TIPS[p.q[0]]?`<p><b>${esc(p.q[0])} question.</b> ${esc(TALK_TIPS[p.q[0]])}</p>`:""};
   const sumL={b:"Hint and reading",c:"Hint",q:"How to answer"};
-  $("tasks").innerHTML=rows.map(([k,l,m,x])=>{const dk=sel+"-"+k;return`<div class="task"><button class="chk" data-k="${k}" aria-pressed="${!!r[k]}"><span class="box"></span><span><span class="lab"><b>${l}</b><i>${m}</i></span><p class="txt">${esc(x)}</p></span></button>${k=="c"?`<a class="lc" href="${lc(p.c)}" target="_blank" rel="noopener">Open on LeetCode</a>`:""}${extra[k]?`<details class="more" data-d="${dk}"${openD.has(dk)?" open":""}><summary>${sumL[k]}</summary>${extra[k]}</details>`:""}</div>`}).join("");
+  $("tasks").innerHTML=rows.map(([k,l,m,x])=>{const dk=sel+"-"+k;return`<div class="task"><button class="chk" data-k="${k}" aria-pressed="${!!r[k]}"><span class="box"></span><span><span class="lab"><b>${l}</b><i>${m}</i></span><p class="txt">${esc(x)}</p></span></button>${k=="c"?`<a class="lc" href="${lc(p.c)}" target="_blank" rel="noopener">Open on LeetCode</a>`:""}${extra[k]?`<details class="more" data-d="${dk}"${openD.has(dk)?" open":""}><summary>${sumL[k]}</summary>${extra[k]}<p><button class="ask" data-ask="${esc(askTask(k,p))}">Ask Claude about this</button><span class="askmsg hint"></span></p></details>`:""}</div>`}).join("");
   const nt=P.findIndex((k,i)=>i>sel&&plan(i).talk);
   $("talkNote").textContent=p.talk?"":`Interview prep is weekly${nt>0?`, next on ${fmt(parse(P[nt]),{weekday:"long",day:"numeric",month:"short"})}`:""}. You can practise anytime in Mock.`;
   renderCatchup();
@@ -119,6 +119,11 @@ function learnFor(i){
   const w=i<NF?Math.floor(i/5):W.length,d=i<NF?i%5:i-NF,L=LEARN[w]||{};
   return{read:L.read,hint:(L.hints||[])[d],quiz:(L.quiz||[])[d]};
 }
+function askTask(k,p){
+  if(k=="b")return`I'm learning AI engineering. Today's task: "${p.b}" (${p.wk}). Help me get started: explain the key ideas simply, give me a step-by-step plan in Python, and point out common mistakes. Don't write the whole solution for me.`;
+  if(k=="c")return`I'm practising LeetCode "${p.c}" (pattern: ${p.code}) in Python. Explain the idea behind the pattern and give me hints one at a time, without the full solution unless I ask.`;
+  return`I'm preparing for AI engineer interviews. Question: "${p.q[1]}" (${p.q[0]}). Explain what a strong answer covers and give me an outline, then ask me follow-up questions an interviewer might ask.`;
+}
 function renderCatchup(){
   const box=$("catchup"),items=backlog();
   if(!items.length){box.hidden=true;return}
@@ -141,7 +146,20 @@ $("catchup").addEventListener("click",e=>{
   else{setDay(P[i],{sk:{...(r.sk||{}),[k]:true}});status(`Removed ${NAMES[k]} from ${fmt(parse(P[i]))}. You can still tick it on that day.`)}
   render();
 });
-$("note").addEventListener("input",()=>setDay(P[sel],{note:$("note").value}));
+// "Ask Claude": copies a ready-made question and opens Claude in a new tab, where you paste it. Free, no API key.
+window.askClaude=(prompt,msgEl)=>{
+  let ok=true;
+  try{navigator.clipboard.writeText(prompt).catch(()=>{ok=false})}catch(e){ok=false}
+  window.open("https://claude.ai/new","_blank","noopener");
+  const m="Question copied. Paste it into Claude (Ctrl+V, or long-press then Paste).";
+  if(msgEl)msgEl.textContent=m;else status(m);
+};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-ask]");if(b){e.preventDefault();askClaude(b.dataset.ask,b.parentElement.querySelector(".askmsg"))}});
+// Notes save as you type; the "Saved" line confirms it.
+let savedT=null;
+function saved(id){const el=$(id);el.textContent="Saving…";clearTimeout(savedT);savedT=setTimeout(()=>{el.textContent=`Saved ${new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}. It's in your Journal.`},400)}
+$("note").addEventListener("input",()=>{setDay(P[sel],{note:$("note").value});saved("noteSaved")});
+$("noteSave").addEventListener("click",()=>{setDay(P[sel],{note:$("note").value});saved("noteSaved")});
 $("prev").addEventListener("click",()=>{if(sel>0){sel--;render()}});
 $("next").addEventListener("click",()=>{if(sel<N-1){sel++;render()}});
 $("cal").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b){sel=+b.dataset.i;render()}});
@@ -212,19 +230,29 @@ $("doneQ").addEventListener("click",()=>{
 }
 
 // Journal: every day's note in one place, with search and Markdown export.
+// Entries come from every dated record, so notes written on weekends and days off show up too.
+const entries=()=>Object.keys(S.days).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)).sort().map(k=>({k,i:P.indexOf(k),r:S.days[k]})).filter(x=>x.r.note||x.r.ans);
+const label=(k,i)=>i>=0?`Day ${i+1} · ${plan(i).wk}`:"Day off";
 function renderJournal(){
+  if(!P.length)build();
   const f=$("jq").value.trim().toLowerCase();
-  const items=P.map((k,i)=>({k,i,r:rec(i)})).filter(x=>x.r.note||x.r.ans).reverse();
+  if(document.activeElement!==$("jnote"))$("jnote").value=(S.days[tk()]||{}).note||"";
+  const items=entries().reverse();
   const shown=items.filter(x=>!f||((x.r.note||"")+" "+(x.r.ans||"")).toLowerCase().includes(f));
   $("jcount").textContent=items.length?`${items.length} ${items.length==1?"entry":"entries"}`:"";
-  $("jlist").innerHTML=shown.length?shown.map(({k,i,r})=>`<button class="entry" data-i="${i}"><small>${esc(fmt(parse(k),{weekday:"short",day:"numeric",month:"short"}))} · Day ${i+1} · ${esc(plan(i).wk)}</small>${r.note?`<p>${esc(r.note)}</p>`:""}${r.ans?`<p class="ansq"><b>Interview answer:</b> ${esc(r.ans.length>240?r.ans.slice(0,240)+"…":r.ans)}</p>`:""}</button>`).join("")
+  $("jlist").innerHTML=shown.length?shown.map(({k,i,r})=>`<button class="entry" data-i="${i}"><small>${esc(fmt(parse(k),{weekday:"short",day:"numeric",month:"short"}))} · ${esc(label(k,i))}</small>${r.note?`<p>${esc(r.note)}</p>`:""}${r.ans?`<p class="ansq"><b>Interview answer:</b> ${esc(r.ans.length>240?r.ans.slice(0,240)+"…":r.ans)}</p>`:""}</button>`).join("")
     :`<p class="hint">${items.length?"No entries match your search.":"Nothing yet. Write a line in \"One thing I learned\" on the Today tab and it shows up here."}</p>`;
 }
 $("jq").addEventListener("input",renderJournal);
-$("jlist").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b){sel=+b.dataset.i;location.hash="today";render();scrollTo(0,0)}});
+$("jlist").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b&&+b.dataset.i>=0){sel=+b.dataset.i;location.hash="today";render();scrollTo(0,0)}});
+// Write today's entry straight from the Journal tab (the same note as "One thing I learned" on Today).
+function saveJ(){const t=tk();S.days[t]={...(S.days[t]||{}),note:$("jnote").value,t:Date.now()};save();saved("jSaved");renderJournal()}
+$("jnote").addEventListener("input",()=>{const t=tk();S.days[t]={...(S.days[t]||{}),note:$("jnote").value,t:Date.now()};save();saved("jSaved")});
+$("jnote").addEventListener("blur",renderJournal);
+$("jsave").addEventListener("click",saveJ);
 $("jexport").addEventListener("click",()=>{
-  const md=["# Daily reps journal",""].concat(P.map((k,i)=>({k,i,r:rec(i)})).filter(x=>x.r.note||x.r.ans).map(({k,i,r})=>
-    `## Day ${i+1}, ${fmt(parse(k),{weekday:"long",day:"numeric",month:"long",year:"numeric"})}\n_${plan(i).wk}_\n\n${r.note||""}${r.ans?`\n\n**Interview answer** (${plan(i).q[1]})\n\n${r.ans}`:""}\n`)).join("\n");
+  const md=["# Daily reps journal",""].concat(entries().map(({k,i,r})=>
+    `## ${fmt(parse(k),{weekday:"long",day:"numeric",month:"long",year:"numeric"})}\n_${label(k,i)}_\n\n${r.note||""}${r.ans?`\n\n**Interview answer**${i>=0?` (${plan(i).q[1]})`:""}\n\n${r.ans}`:""}\n`)).join("\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([md],{type:"text/markdown"}));a.download=`daily-reps-journal-${tk()}.md`;a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 });

@@ -24,19 +24,35 @@ function load(){
 function save(quiet){try{localStorage.setItem(STORE,JSON.stringify(S))}catch(e){status("Couldn't save. Storage may be full or blocked.")}if(!quiet)dispatchEvent(new Event("reps:saved"))}
 function status(t){$("status").textContent=t}
 
+// Interview prep (Talk) is weekly: it's on the first practice day of each week only.
 function plan(i){
-  if(i>=NF){const f=FIN[i-NF];return{wk:"Final review",code:"Redo a hard one",b:f[0],c:f[1],q:IQ[i%IQ.length]}}
-  const w=W[Math.floor(i/5)],d=i%5;
-  return{wk:`Week ${Math.floor(i/5)+1}: ${w.t}`,code:w.code,b:d<4?w.build[d]:w.ship,c:w.lc[d],q:IQ[i%IQ.length],ship:d==4};
+  const wi=Math.floor(i/5),talk=i<NF?i%5==0:i==NF,q=IQ[wi%IQ.length];
+  if(i>=NF){const f=FIN[i-NF];return{wk:"Final review",code:"Redo a hard one",b:f[0],c:f[1],q,talk}}
+  const w=W[wi],d=i%5;
+  return{wk:`Week ${wi+1}: ${w.t}`,code:w.code,b:d<4?w.build[d]:w.ship,c:w.lc[d],q,talk,ship:d==4};
 }
+const tasksOf=i=>plan(i).talk?["b","c","q"]:["b","c"];
 const isOff=d=>d.getDay()%6==0||S.off.includes(`${pad(d.getMonth()+1)}-${pad(d.getDate())}`);
 function build(){P=[];let d=parse(S.start),g=0;while(P.length<N&&g++<400){if(!isOff(d))P.push(key(d));d=addD(d,1)}}
 const rec=i=>S.days[P[i]]||{};
-const cnt=i=>{const r=rec(i);return(r.b?1:0)+(r.c?1:0)+(r.q?1:0)};
+const cnt=i=>{const r=rec(i);return tasksOf(i).filter(k=>r[k]).length};
+// A day counts as practised if you did one of its tasks, or caught up on an older task that day (cu).
+const active=i=>cnt(i)>0||!!rec(i).cu;
 const tk=()=>key(new Date());
 function lastIdx(){const t=tk();let j=-1;P.forEach((k,i)=>{if(k<=t)j=i});return j}
-function streak(){let j=lastIdx();if(j>=0&&P[j]==tk()&&!cnt(j))j--;let s=0;while(j>=0&&cnt(j)){s++;j--}return s}
-function best(){let b=0,s=0;for(let i=0;i<=Math.min(lastIdx(),N-1);i++){s=cnt(i)?s+1:0;b=Math.max(b,s)}return b}
+function streak(){let j=lastIdx();if(j>=0&&P[j]==tk()&&!active(j))j--;let s=0;while(j>=0&&active(j)){s++;j--}return s}
+function best(){let b=0,s=0;for(let i=0;i<=Math.min(lastIdx(),N-1);i++){s=active(i)?s+1:0;b=Math.max(b,s)}return b}
+
+// Catch up: tasks from past practice days that weren't ticked or removed. Nothing gets lost;
+// one is suggested on Today as optional extra work, and doing it also counts as practice today.
+const NAMES={b:"Build",c:"Code",q:"Talk"};
+function backlog(){
+  const t=tk(),out=[];
+  P.forEach((k,i)=>{if(k>=t)return;const r=rec(i),sk=r.sk||{};for(const x of tasksOf(i))if(!r[x]&&!sk[x])out.push({i,k:x})});
+  return out;
+}
+function itemText(it){const p=plan(it.i);return it.k=="b"?p.b:it.k=="c"?`${p.c} (${p.code})`:p.q[1]}
+let cuOffset=0;
 function defSel(){const t=tk();const i=P.findIndex(k=>k>=t);return i<0?N-1:i}
 function setDay(k,patch){S.days[k]={...(S.days[k]||{}),...patch,t:Date.now()};save()}
 
@@ -55,7 +71,7 @@ function render(){
   else if(t>P[N-1]){ban.hidden=false;ban.textContent="You've reached the end of the plan. Look back at your calendar below."}
   else if(isOff(parse(t))){ban.hidden=false;ban.textContent=`Today is a rest day. Your streak is safe. Next up is ${fmt(parse(P[defSel()]))}.`}
   else ban.hidden=true;
-  const rows=[["b","Build",p.ship?"Ship day":"45 min",p.b],["c","Code","30 min",`${p.c}. Pattern: ${p.code}.`],["q","Talk","15 min",`${p.q[1]} Answer out loud, or write it in Mock.`]];
+  const rows=[["b","Build",p.ship?"Ship day":"45 min",p.b],["c","Code","30 min",`${p.c}. Pattern: ${p.code}.`],["q","Talk","15 min · weekly",`${p.q[1]} Answer out loud, or write it in Mock.`]].filter(x=>x[0]!="q"||p.talk);
   // Keep hint panels open across re-renders (ticking a task re-renders the list).
   const openD=new Set([...document.querySelectorAll("#tasks details[open]")].map(d=>d.dataset.d));
   const L=learnFor(sel),reads=(L.read||[]).map(([t2,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t2)}</a></li>`).join("");
@@ -65,6 +81,9 @@ function render(){
     q:TALK_TIPS[p.q[0]]?`<p><b>${esc(p.q[0])} question.</b> ${esc(TALK_TIPS[p.q[0]])}</p>`:""};
   const sumL={b:"Hint and reading",c:"Hint",q:"How to answer"};
   $("tasks").innerHTML=rows.map(([k,l,m,x])=>{const dk=sel+"-"+k;return`<div class="task"><button class="chk" data-k="${k}" aria-pressed="${!!r[k]}"><span class="box"></span><span><span class="lab"><b>${l}</b><i>${m}</i></span><p class="txt">${esc(x)}</p></span></button>${k=="c"?`<a class="lc" href="${lc(p.c)}" target="_blank" rel="noopener">Open on LeetCode</a>`:""}${extra[k]?`<details class="more" data-d="${dk}"${openD.has(dk)?" open":""}><summary>${sumL[k]}</summary>${extra[k]}</details>`:""}</div>`}).join("");
+  const nt=P.findIndex((k,i)=>i>sel&&plan(i).talk);
+  $("talkNote").textContent=p.talk?"":`Interview prep is weekly${nt>0?`, next on ${fmt(parse(P[nt]),{weekday:"long",day:"numeric",month:"short"})}`:""}. You can practise anytime in Mock.`;
+  renderCatchup();
   if(window.Quiz)window.Quiz.card();
   if(document.activeElement!==$("note"))$("note").value=r.note||"";
 
@@ -75,11 +94,11 @@ function render(){
   for(let d=first;d<=last;d=addD(d,1)){
     const k=key(d),i=P.indexOf(k);
     if(i<0){h+=`<button class="cell rest" disabled aria-label="${fmt(d)} rest day">${d.getDate()}</button>`;continue}
-    const c=cnt(i),cls=c?"l"+c:(k<t?"miss":"");
-    h+=`<button class="cell ${cls}${k==t?" today":""}${i==sel?" sel":""}" data-i="${i}" aria-label="${fmt(d)}, day ${i+1}, ${c} of 3 done">${d.getDate()}</button>`;
+    const c=cnt(i),tot=tasksOf(i).length,cls=c>=tot?"l3":c||rec(i).cu?"l1":(k<t?"miss":"");
+    h+=`<button class="cell ${cls}${k==t?" today":""}${i==sel?" sel":""}" data-i="${i}" aria-label="${fmt(d)}, day ${i+1}, ${c} of ${tot} done">${d.getDate()}</button>`;
   }
   $("cal").innerHTML=h;
-  let dd=0,tt=0;P.forEach((_,i)=>{const c=cnt(i);if(c)dd++;tt+=c});
+  let dd=0,tt=0;P.forEach((_,i)=>{const c=cnt(i);if(active(i))dd++;tt+=c});
   $("s-days").textContent=dd;$("s-tasks").textContent=tt;$("s-best").textContent=best();
 
   let ph="";
@@ -87,7 +106,7 @@ function render(){
     const a=w*5,b=w<W.length?a+5:N;if(a>=N)break;
     const nm=w<W.length?`Week ${w+1}: ${W[w].t}`:"Final review",sub=w<W.length?`Coding pattern: ${W[w].code}`:"Redo hard problems and run full mocks";
     ph+=`<div class="week"><h3>${esc(nm)}</h3><p>${esc(sub)}</p>`;
-    for(let i=a;i<b;i++){const q=plan(i),r2=rec(i);ph+=`<button class="row" data-i="${i}"><small>${esc(fmt(parse(P[i]),{day:"numeric",month:"short"}))}</small><span>${esc(q.b)}</span><span class="dots">${["b","c","q"].map(x=>`<i class="${r2[x]?"on":""}"></i>`).join("")}</span></button>`}
+    for(let i=a;i<b;i++){const q=plan(i),r2=rec(i);ph+=`<button class="row" data-i="${i}"><small>${esc(fmt(parse(P[i]),{day:"numeric",month:"short"}))}</small><span>${esc(q.b)}</span><span class="dots">${tasksOf(i).map(x=>`<i class="${r2[x]?"on":""}"></i>`).join("")}</span></button>`}
     ph+="</div>";
   }
   $("plan").innerHTML=ph;
@@ -100,10 +119,28 @@ function learnFor(i){
   const w=i<NF?Math.floor(i/5):W.length,d=i<NF?i%5:i-NF,L=LEARN[w]||{};
   return{read:L.read,hint:(L.hints||[])[d],quiz:(L.quiz||[])[d]};
 }
+function renderCatchup(){
+  const box=$("catchup"),items=backlog();
+  if(!items.length){box.hidden=true;return}
+  box.hidden=false;
+  const cur=items[cuOffset%items.length],p=plan(cur.i);
+  const row=(it,main)=>`<div class="cu${main?" main":""}"><small>${NAMES[it.k]} · ${esc(fmt(parse(P[it.i]),{weekday:"short",day:"numeric",month:"short"}))} · Day ${it.i+1}</small><p>${esc(itemText(it))}</p>${it.k=="c"?`<a href="${lc(plan(it.i).c)}" target="_blank" rel="noopener">Open on LeetCode</a>`:""}<div class="acts"><button class="btn${main?"":" alt"}" data-cu="done" data-i="${it.i}" data-k="${it.k}">Done</button>${main&&items.length>1?`<button class="btn alt" data-cu="next">Suggest another</button>`:""}<button class="btn alt" data-cu="drop" data-i="${it.i}" data-k="${it.k}">Remove</button></div></div>`;
+  box.innerHTML=`<div class="qhead"><h3>Catch up</h3><span>Optional · ${items.length} saved</span></div><p class="hint" style="margin:6px 0 10px">Unfinished tasks are kept here, nothing is lost. If you have spare time, here's one. Doing it counts as practice today.</p>${row(cur,true)}${items.length>1?`<details class="all"><summary>See all ${items.length}</summary>${items.map(it=>row(it,false)).join("")}</details>`:""}`;
+  if(box.dataset.open==="1")box.querySelector("details.all")?.setAttribute("open","");
+}
 function curQ(){return mockQ!=null?IQ[mockQ]:plan(sel).q}
 function renderMock(){const q=curQ();$("mtype").textContent=q[0];$("mq").textContent=q[1];$("mtip").textContent=TALK_TIPS[q[0]]||""}
 
 $("tasks").addEventListener("click",e=>{const b=e.target.closest(".chk");if(!b)return;const k=b.dataset.k;setDay(P[sel],{[k]:!rec(sel)[k]});render()});
+$("catchup").addEventListener("toggle",e=>{if(e.target.matches("details.all"))$("catchup").dataset.open=e.target.open?"1":""},true);
+$("catchup").addEventListener("click",e=>{
+  const b=e.target.closest("[data-cu]");if(!b)return;
+  if(b.dataset.cu=="next"){cuOffset++;render();return}
+  const i=+b.dataset.i,k=b.dataset.k,r=rec(i);
+  if(b.dataset.cu=="done"){setDay(P[i],{[k]:true});const t=tk();S.days[t]={...(S.days[t]||{}),cu:((S.days[t]||{}).cu||0)+1,t:Date.now()};save();status(`Nice. ${NAMES[k]} from ${fmt(parse(P[i]))} is done.`)}
+  else{setDay(P[i],{sk:{...(r.sk||{}),[k]:true}});status(`Removed ${NAMES[k]} from ${fmt(parse(P[i]))}. You can still tick it on that day.`)}
+  render();
+});
 $("note").addEventListener("input",()=>setDay(P[sel],{note:$("note").value}));
 $("prev").addEventListener("click",()=>{if(sel>0){sel--;render()}});
 $("next").addEventListener("click",()=>{if(sel<N-1){sel++;render()}});
@@ -142,8 +179,9 @@ $("copy").addEventListener("click",async()=>{
   catch(e){$("askHint").innerHTML="Couldn't copy automatically. Select your answer, copy it by hand and paste it into Claude."+open}
 });
 $("doneQ").addEventListener("click",()=>{
-  if(mockQ!=null){$("askHint").textContent="Switch to today's question to tick off today's Talk task.";return}
-  setDay(P[sel],{q:true,ans:$("ans").value.slice(0,4000)});render();$("askHint").textContent="Today's Talk task is ticked off.";
+  if(mockQ!=null){$("askHint").textContent="Switch to this week's question to tick off the weekly Talk task.";return}
+  const ti=sel<NF?sel-sel%5:NF;  // this week's Talk day
+  setDay(P[ti],{q:true,ans:$("ans").value.slice(0,4000)});render();$("askHint").textContent="This week's Talk task is ticked off.";
 });
 
 // Voice answers: the browser's speech recognition types what you say into the answer box.

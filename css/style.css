@@ -159,3 +159,15 @@ body.locked{overflow:hidden}
 @keyframes fall{to{transform:translate(var(--x),105vh) rotate(var(--r));opacity:.8}}
 @media(prefers-reduced-motion:no-preference){.lesson:not([hidden]){animation:rise .2s ease-out}}
 @keyframes rise{from{transform:translateY(16px);opacity:0}}
+.nudge{margin:6px 0 0;font-size:15px}
+.tb{background:var(--panel);border-radius:12px;padding:10px 12px}
+.cucard .qhead span{font-size:13px;color:var(--dim)}
+.cu{border-top:1px solid var(--line);padding:10px 0 0;margin-top:10px}
+.cu.main{border-top:0;margin-top:0;padding-top:0}
+.cu small{color:var(--b2);font-weight:700;font-size:13px}
+.cu p{margin:4px 0}
+.cu a{font-size:14px;font-weight:700}
+.cu .acts{margin:8px 0 4px}
+.cu:not(.main) .btn{min-height:36px;padding:6px 12px;font-size:14px}
+details.all{margin-top:10px;background:transparent;padding:0}
+details.all summary{color:var(--b2);font-size:14px}

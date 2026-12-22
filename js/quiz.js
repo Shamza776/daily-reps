@@ -1,4 +1,5 @@
-// Quiz lessons with rewards: 5-question lessons, XP, combos, levels, a daily goal, a quiz streak and badges.
+// Quiz lessons with rewards: 5 or 10-question lessons, XP, combos, levels, a gentle daily nudge and badges.
+// The quiz is optional: skipping it never counts against a day.
 // Results live in S.quiz, one record per calendar day: {xp, n, r, l, p, best, qa:{questionId: 1|0}, t}.
 // Everything else (totals, level, streak, badges, mastery) is worked out from those records,
 // so it syncs across devices with the same newest-record-wins merge as the rest of the app.
@@ -10,7 +11,7 @@ const pad = n => String(n).padStart(2, "0");
 const dkey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const today = () => dkey(new Date());
 
-const LESSON = 5, GOAL = 50;
+const NUDGE = 5, STRETCH = 10;  // the daily nudge: try 5 questions, 10 if you're up for it
 const XP = { right: 10, retry: 5, combo: 5, lesson: 10, perfect: 20 };
 const LEVELS = ["Curious Beginner", "Prompt Tinkerer", "Token Counter", "Embedding Explorer", "Retrieval Wrangler",
   "Eval Detective", "Tool Wielder", "Agent Builder", "Attention Expert", "Fine-tune Crafter", "Pipeline Pilot",
@@ -33,25 +34,21 @@ function stats() {
     for (const [id, ok] of Object.entries(d.qa || {})) { const h = hist[id] || (hist[id] = { right: 0, wrong: 0, last: null }); ok ? h.right++ : h.wrong++; h.last = ok; }
   }
   const mastered = Object.values(hist).filter(h => h.right >= 2 && h.last).length;
-  // Quiz streak: days in a row with a finished lesson. Weekends and days off don't break it, like the main streak.
-  let streak = 0, d = new Date();
-  if (!(qz[today()] && qz[today()].l)) d.setDate(d.getDate() - 1);
-  for (let g = 0; g < 400; g++, d.setDate(d.getDate() - 1)) {
-    const k = dkey(d), x = qz[k];
-    if (x && x.l) streak++;
-    else if (R.isOff(d)) continue;
-    else break;
-  }
+  // No streak to lose: count the days you answered at least 5 questions, this week (Mon to Sun) and in total.
+  const monday = new Date(); monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
+  const mondayKey = dkey(monday);
+  let weekDays = 0, quizDays = 0;
+  for (const [k, x] of Object.entries(qz)) if ((x.n || 0) >= NUDGE) { quizDays++; if (k >= mondayKey) weekDays++; }
   const weekDone = LEARN.some((w, wi) => (w.quiz || []).length && (w.quiz || []).every((_, qi) => { const h = hist[wi + "-" + qi]; return h && h.right >= 2 && h.last; }));
-  return { xp, lessons, perfect, best, answered, right, hist, mastered, streak, weekDone, todayXp: (qz[today()] || {}).xp || 0, todayL: (qz[today()] || {}).l || 0 };
+  return { xp, lessons, perfect, best, answered, right, hist, mastered, weekDays, quizDays, weekDone, todayXp: (qz[today()] || {}).xp || 0, todayN: (qz[today()] || {}).n || 0, todayL: (qz[today()] || {}).l || 0 };
 }
 
 const BADGES = [
   ["first", "🌱", "First steps", "Finish your first lesson", s => s.lessons >= 1],
   ["flawless", "💎", "Flawless", "Get every question right in a lesson", s => s.perfect >= 1],
   ["fire", "🔥", "On fire", "Answer 5 in a row correctly", s => s.best >= 5],
-  ["streak3", "📅", "Three-peat", "Reach a 3-day quiz streak", s => s.streak >= 3],
-  ["streak10", "🗓️", "Habit formed", "Reach a 10-day quiz streak", s => s.streak >= 10],
+  ["streak3", "📅", "Good week", "Answer 5+ questions on 3 days in one week", s => s.weekDays >= 3],
+  ["streak10", "🗓️", "Habit formed", "Answer 5+ questions on 10 different days", s => s.quizDays >= 10],
   ["xp100", "⭐", "Century", "Earn 100 XP", s => s.xp >= 100],
   ["xp500", "🌟", "High flyer", "Earn 500 XP", s => s.xp >= 500],
   ["xp1500", "🚀", "Liftoff", "Earn 1,500 XP", s => s.xp >= 1500],
@@ -68,27 +65,33 @@ function card() {
   if (!ALL.length) { box.hidden = true; return; }
   box.hidden = false;
   const s = stats(), lv = levelOf(s.xp), lo = need(lv), hi = need(lv + 1), got = new Set(earned(s));
-  const goalPct = Math.min(100, Math.round(s.todayXp / GOAL * 100));
+  const n = s.todayN, target = n >= NUDGE ? STRETCH : NUDGE, goalPct = Math.min(100, Math.round(n / target * 100));
+  const nudge = n >= STRETCH ? "🎉 You did 10 today. That's plenty, enjoy the rest of your day."
+    : n >= NUDGE ? `Nice, ${n} done. Fancy ${STRETCH - n} more to make it 10?`
+    : n ? `${n} answered. ${NUDGE - n} more makes today's 5.`
+    : "Optional, whenever you like. Today's nudge: just 5 questions, about 3 minutes.";
   box.innerHTML = `
-    <div class="qhead"><h3>Daily quiz</h3><span class="qstreak" title="Quiz streak">🔥 ${s.streak} day${s.streak == 1 ? "" : "s"}</span></div>
+    <div class="qhead"><h3>Quiz</h3><span class="qstreak" title="Days this week you answered 5 or more">📅 ${s.weekDays} quiz day${s.weekDays == 1 ? "" : "s"} this week</span></div>
+    <p class="nudge">${nudge}</p>
     <div class="lvl"><b>Level ${lv}</b> · ${esc(LEVELS[Math.min(lv - 1, LEVELS.length - 1)])}<span>${s.xp} XP · ${hi - s.xp} to level ${lv + 1}</span></div>
     <div class="bar" aria-label="Level progress"><i style="width:${Math.round((s.xp - lo) / (hi - lo) * 100)}%"></i></div>
-    <div class="goal"><span>Today's goal</span><div class="bar small${goalPct >= 100 ? " done" : ""}"><i style="width:${goalPct}%"></i></div><span>${s.todayXp}/${GOAL} XP</span></div>
-    <div class="acts"><button class="btn" id="qStart">${s.todayL ? "Practice more" : "Start today's lesson"}</button></div>
-    <p class="hint" style="margin:0 0 8px">${LESSON} questions · ${s.mastered} of ${ALL.length} mastered (right on 2 days)${s.answered ? ` · ${Math.round(s.right / s.answered * 100)}% right overall` : ""}</p>
+    <div class="goal"><span>Today</span><div class="bar small${goalPct >= 100 ? " done" : ""}"><i style="width:${goalPct}%"></i></div><span>${n}/${target} questions</span></div>
+    <div class="acts"><button class="btn" id="qStart5">Quick 5</button><button class="btn alt" id="qStart10">Go for 10</button></div>
+    <p class="hint" style="margin:0 0 8px">${s.mastered} of ${ALL.length} mastered (right on 2 days)${s.answered ? ` · ${Math.round(s.right / s.answered * 100)}% right overall` : ""}</p>
     <div class="badges">${BADGES.map(b => `<span class="badge${got.has(b[0]) ? " on" : ""}" title="${esc(b[2] + ": " + b[3])}"><i>${b[1]}</i><small>${esc(b[2])}</small></span>`).join("")}</div>`;
-  $("qStart").onclick = start;
+  $("qStart5").onclick = () => start(NUDGE);
+  $("qStart10").onclick = () => start(STRETCH);
 }
 
 // ---- Picking questions ----
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-function pick() {
+function pick(LESSON) {
   const w = Math.min(R.week(), LEARN.length - 1), { hist } = stats();
   // Lower score = asked sooner: wrong last time, then never seen, then seen, then mastered.
   const score = x => { const h = hist[x.id]; if (!h) return 1 + Math.random(); if (h.last === false) return Math.random(); if (h.right >= 2 && h.last) return 4 + Math.random(); return 2 + Math.random(); };
   const by = list => list.map(x => [score(x), x]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
   const cur = by(ALL.filter(x => x.w === w)), past = by(ALL.filter(x => x.w < w));
-  const nPast = past.length ? Math.min(2, past.length) : 0;
+  const nPast = Math.min(Math.round(LESSON * 0.4), past.length);
   let set = cur.slice(0, LESSON - nPast).concat(past.slice(0, nPast));
   if (set.length < LESSON) set = set.concat(by(ALL.filter(x => !set.includes(x))).slice(0, LESSON - set.length));
   return shuffle(set).map(x => {
@@ -99,9 +102,11 @@ function pick() {
 
 // ---- A lesson ----
 let L = null;
-function start() {
+let lastSize = NUDGE;
+function start(size) {
+  size = size || lastSize; lastSize = size;
   const before = stats();
-  L = { qs: pick(), i: 0, total: LESSON, done: 0, xp: 0, right: 0, firstTry: 0, combo: 0, best: 0, missed: new Set(), before, answered: false };
+  L = { qs: pick(size), i: 0, total: size, done: 0, xp: 0, right: 0, firstTry: 0, combo: 0, best: 0, missed: new Set(), before, answered: false };
   $("lesson").hidden = false; document.body.classList.add("locked");
   show();
 }
@@ -160,15 +165,14 @@ function finish() {
   R.commit(true);
   const after = stats(), gotBefore = new Set(earned(L.before)), fresh = BADGES.filter(b => b[4](after) && !gotBefore.has(b[0]));
   const lvBefore = levelOf(L.before.xp), lvAfter = levelOf(after.xp);
-  const goalHit = L.before.todayXp < GOAL && after.todayXp >= GOAL;
+  const hit = c => L.before.todayN < c && after.todayN >= c;
   $("lsBar").style.width = "100%"; $("lsCombo").textContent = "";
   $("lsBody").innerHTML = `<div class="done">
     <div class="trophy">${perfect ? "💎" : "🎉"}</div>
     <h2>${perfect ? "Perfect lesson!" : "Lesson complete!"}</h2>
     <div class="tiles"><div><b>+${L.xp}</b><span>XP earned</span></div><div><b>${Math.round(L.firstTry / L.total * 100)}%</b><span>right first try</span></div><div><b>${L.best}</b><span>best combo</span></div></div>
     ${lvAfter > lvBefore ? `<p class="up">⬆️ Level up! You're now level ${lvAfter}: <b>${esc(LEVELS[Math.min(lvAfter - 1, LEVELS.length - 1)])}</b></p>` : ""}
-    ${goalHit ? `<p class="up">🎯 Daily goal reached: ${GOAL} XP today.</p>` : ""}
-    ${!L.before.todayL ? `<p class="up">🔥 Quiz streak: ${after.streak} day${after.streak == 1 ? "" : "s"}. Come back tomorrow to keep it going.</p>` : ""}
+    ${hit(STRETCH) ? `<p class="up">🎯 10 questions today. Brilliant consistency.</p>` : hit(NUDGE) ? `<p class="up">🎯 Today's nudge done: 5 questions. That's a quiz day, ${after.weekDays} this week.</p>` : ""}
     ${fresh.map(b => `<p class="up">${b[1]} New badge: <b>${esc(b[2])}</b>. ${esc(b[3])}.</p>`).join("")}
   </div>`;
   $("lsFoot").className = "lfoot"; $("lsFoot").innerHTML = `<button class="btn alt" id="lsDone">Done</button><button class="btn" id="lsMore">Another lesson</button>`;

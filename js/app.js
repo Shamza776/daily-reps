@@ -168,11 +168,12 @@ $("next").addEventListener("click",()=>{if(sel<N-1){sel++;render()}});
 $("cal").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b){sel=+b.dataset.i;render()}});
 $("plan").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b){sel=+b.dataset.i;location.hash="today";render();scrollTo(0,0)}});
 // The Claude chat that "Ask Claude" opens. Kept in your own saved data (and synced), not in the site's code.
-function chatOk(u){try{const x=new URL(u);return x.protocol=="https:"&&x.hostname=="claude.ai"&&/^\/chat\/[\w-]+\/?$/.test(x.pathname)}catch(e){return false}}
+// Any claude.ai conversation address works (a chat, a project chat or a Claude Code session), but not a /share/ copy.
+function chatOk(u){try{const x=new URL(u);return x.protocol=="https:"&&x.hostname=="claude.ai"&&x.pathname.length>1&&!x.pathname.startsWith("/share/")}catch(e){return false}}
 $("saveChat").addEventListener("click",()=>{
   const u=$("chatUrl").value.trim();
-  if(u&&/claude\.ai\/share\//.test(u)){$("chatMsg").textContent="That's a share link: a read-only public copy you can't continue. Open the chat itself and copy the address bar instead (https://claude.ai/chat/…).";return}
-  if(u&&!chatOk(u)){$("chatMsg").textContent="Use the chat's own address, starting https://claude.ai/chat/";return}
+  if(u&&/claude\.ai\/share\//.test(u)){$("chatMsg").textContent="That's a share link: a read-only public copy you can't continue. Open the conversation itself and copy the address bar instead.";return}
+  if(u&&!chatOk(u)){$("chatMsg").textContent="Use the conversation's own address from the address bar. It starts https://claude.ai/";return}
   S.chat=u;S.ct=Date.now();save();$("chatMsg").textContent=u?"Saved. Ask Claude will open this chat.":"Cleared. Ask Claude will start a new chat.";
 });
 $("saveSet").addEventListener("click",()=>{

@@ -88,6 +88,10 @@
     <label for="off">Days off besides weekends (month-day, comma separated)</label>
     <input type="text" id="off" placeholder="12-25, 01-01, 01-17">
     <div class="acts"><button class="btn alt" id="saveSet">Save settings</button></div>
+    <label for="chatUrl" id="chatSet">Claude chat for "Ask Claude"</label>
+    <p class="hint" style="margin:0 0 8px">Paste the link of the Claude chat you want questions to go to. Open the chat in your browser and copy the address (it looks like https://claude.ai/chat/…). Leave it empty to start a new chat each time.</p>
+    <input type="text" id="chatUrl" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://claude.ai/chat/…">
+    <div class="acts"><button class="btn alt" id="saveChat">Save chat link</button><span class="hint" id="chatMsg" style="align-self:center;margin:0"></span></div>
     <label>Backup</label>
     <div class="acts">
       <button class="btn alt" id="backup">Download backup</button>

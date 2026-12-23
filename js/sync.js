@@ -31,6 +31,7 @@ function merge(a, b) {
     if (!mine || (r.t || 0) > (mine.t || 0)) quiz[k] = r;
   }
   const set = (b.st || 0) > (a.st || 0) ? { start: b.start, off: b.off, st: b.st } : {};
+  if ((b.ct || 0) > (a.ct || 0)) Object.assign(set, { chat: b.chat, ct: b.ct });  // the saved Claude chat link
   return { ...a, ...set, days, quiz };
 }
 const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);

@@ -112,6 +112,7 @@ function render(){
   $("plan").innerHTML=ph;
   if(document.activeElement!==$("start"))$("start").value=S.start;
   if(document.activeElement!==$("off"))$("off").value=S.off.join(", ");
+  if(document.activeElement!==$("chatUrl"))$("chatUrl").value=S.chat||"";
   renderMock();
 }
 // Learning material for practice day i: the week's reading and the day's hint.
@@ -150,8 +151,10 @@ $("catchup").addEventListener("click",e=>{
 window.askClaude=(prompt,msgEl)=>{
   let ok=true;
   try{navigator.clipboard.writeText(prompt).catch(()=>{ok=false})}catch(e){ok=false}
-  window.open("https://claude.ai/new","_blank","noopener");
-  const m="Question copied. Paste it into Claude (Ctrl+V, or long-press then Paste).";
+  const chat=S.chat||"https://claude.ai/new";
+  window.open(chat,"_blank","noopener");
+  const m=S.chat?"Question copied. Paste it into your saved Claude chat (Ctrl+V, or long-press then Paste)."
+    :"Question copied. Paste it into Claude. Tip: to always use the same chat, save its link in Plan → Settings.";
   if(msgEl)msgEl.textContent=m;else status(m);
 };
 document.addEventListener("click",e=>{const b=e.target.closest("[data-ask]");if(b){e.preventDefault();askClaude(b.dataset.ask,b.parentElement.querySelector(".askmsg"))}});
@@ -164,6 +167,13 @@ $("prev").addEventListener("click",()=>{if(sel>0){sel--;render()}});
 $("next").addEventListener("click",()=>{if(sel<N-1){sel++;render()}});
 $("cal").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b){sel=+b.dataset.i;render()}});
 $("plan").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b){sel=+b.dataset.i;location.hash="today";render();scrollTo(0,0)}});
+// The Claude chat that "Ask Claude" opens. Kept in your own saved data (and synced), not in the site's code.
+function chatOk(u){try{const x=new URL(u);return x.protocol=="https:"&&/(^|\.)claude\.ai$/.test(x.hostname)}catch(e){return false}}
+$("saveChat").addEventListener("click",()=>{
+  const u=$("chatUrl").value.trim();
+  if(u&&!chatOk(u)){$("chatMsg").textContent="That doesn't look like a claude.ai link.";return}
+  S.chat=u;S.ct=Date.now();save();$("chatMsg").textContent=u?"Saved. Ask Claude will open this chat.":"Cleared. Ask Claude will start a new chat.";
+});
 $("saveSet").addEventListener("click",()=>{
   const s=$("start").value;if(s)S.start=s;
   S.off=$("off").value.split(",").map(x=>x.trim()).filter(x=>/^\d\d-\d\d$/.test(x));

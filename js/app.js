@@ -168,10 +168,11 @@ $("next").addEventListener("click",()=>{if(sel<N-1){sel++;render()}});
 $("cal").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b){sel=+b.dataset.i;render()}});
 $("plan").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b){sel=+b.dataset.i;location.hash="today";render();scrollTo(0,0)}});
 // The Claude chat that "Ask Claude" opens. Kept in your own saved data (and synced), not in the site's code.
-function chatOk(u){try{const x=new URL(u);return x.protocol=="https:"&&/(^|\.)claude\.ai$/.test(x.hostname)}catch(e){return false}}
+function chatOk(u){try{const x=new URL(u);return x.protocol=="https:"&&x.hostname=="claude.ai"&&/^\/chat\/[\w-]+\/?$/.test(x.pathname)}catch(e){return false}}
 $("saveChat").addEventListener("click",()=>{
   const u=$("chatUrl").value.trim();
-  if(u&&!chatOk(u)){$("chatMsg").textContent="That doesn't look like a claude.ai link.";return}
+  if(u&&/claude\.ai\/share\//.test(u)){$("chatMsg").textContent="That's a share link: a read-only public copy you can't continue. Open the chat itself and copy the address bar instead (https://claude.ai/chat/…).";return}
+  if(u&&!chatOk(u)){$("chatMsg").textContent="Use the chat's own address, starting https://claude.ai/chat/";return}
   S.chat=u;S.ct=Date.now();save();$("chatMsg").textContent=u?"Saved. Ask Claude will open this chat.":"Cleared. Ask Claude will start a new chat.";
 });
 $("saveSet").addEventListener("click",()=>{

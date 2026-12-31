@@ -108,7 +108,7 @@ details label{margin-top:12px}
 .q small{display:block;margin-top:10px;color:var(--dim);font-size:14px;line-height:1.45}
 .recrow{display:flex;align-items:center;gap:12px;margin:4px 0}
 .recrow span{font-weight:700;color:var(--dim);font-variant-numeric:tabular-nums}
-#rec.live{background:var(--b4);border-color:var(--b4);color:#fff}
+.btn.live{background:var(--b4);border-color:var(--b4);color:#fff}
 .entry{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
 .entry small{color:var(--b2);font-weight:700;font-size:13px}
 .entry p{margin:6px 0 0;white-space:pre-wrap}
@@ -179,3 +179,10 @@ details.all summary{color:var(--b2);font-size:14px}
 .ask{background:none;border:0;padding:0;color:var(--b2);font-weight:700;font-size:14px;text-decoration:underline;min-height:32px}
 .askmsg{display:block;font-size:13px;color:var(--dim)}
 #v-journal label[for=jq]{margin-top:18px}
+.obody{padding:0 16px 14px}
+.obody textarea{background:var(--bg)}
+.rect{font-weight:700;color:var(--dim);font-variant-numeric:tabular-nums}
+.rect:empty{display:none}
+.chk:disabled{opacity:.6;cursor:default}
+.chk.jt{padding:10px 0;align-items:center}
+.chk.jt .box{margin-top:0}

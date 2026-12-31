@@ -37,14 +37,18 @@
   </div>
   <p class="banner" id="banner" hidden></p>
   <div id="tasks"></div>
+  <div class="task" id="other">
+    <button class="chk" id="otherTick" aria-pressed="false"><span class="box"></span><span><span class="lab"><b>Learned something else</b><i id="otherFor"></i></span><p class="txt">Background reading, a course, a video, anything outside the plan. Say or type what you learned, then tick this.</p></span></button>
+    <div class="obody">
+      <textarea id="note" aria-label="What I learned" placeholder="What did you learn? It's saved to your Journal, and future you will reread it before interviews."></textarea>
+      <div class="saverow"><button class="btn alt" id="noteRec" hidden>Speak it</button><span class="rect" id="noteRecT"></span><button class="btn alt" id="noteSave">Save</button><span class="hint" id="noteSaved" aria-live="polite">Saves automatically as you type.</span></div>
+    </div>
+  </div>
   <p class="hint" id="talkNote"></p>
   <p class="hint tb"><b>Time-box it.</b> Give a task about 25 minutes of honest trying. Stuck at 15? Open the hint. Still stuck at 25? Read a solution, write down what you learned, and leave it unticked so it's saved in Catch up.</p>
-  <p class="hint">Busy day? Do just one. Any single task keeps your streak alive. Weekends and days off never break it.</p>
+  <p class="hint">Busy day? Do just one. Any single task keeps your streak alive, and so does learning something else. Weekends and days off never break it.</p>
   <div class="card cucard" id="catchup" hidden></div>
   <div class="quiz" id="quiz" hidden></div>
-  <label for="note">One thing I learned</label>
-  <textarea id="note" placeholder="Write a sentence or two. It's saved to your Journal, and future you will reread these before interviews."></textarea>
-  <div class="saverow"><button class="btn alt" id="noteSave">Save</button><span class="hint" id="noteSaved" aria-live="polite">Saves automatically as you type.</span></div>
 
   <h2>Your 60 days</h2>
   <div class="cal" id="cal"></div>
@@ -114,10 +118,11 @@
 </section>
 <section id="v-journal" hidden>
   <h1>Journal</h1>
-  <p class="kick" style="margin-top:10px">Everything you wrote in "One thing I learned", plus answers you saved in Mock. Reread it before interviews.</p>
+  <p class="kick" style="margin-top:10px">Everything you said or wrote about what you learned, plus answers you saved in Mock. Reread it before interviews.</p>
   <label for="jnote">Today's entry</label>
   <textarea id="jnote" placeholder="What did you learn today? What tripped you up?"></textarea>
-  <div class="saverow"><button class="btn" id="jsave">Save entry</button><span class="hint" id="jSaved" aria-live="polite">Saves automatically as you type.</span></div>
+  <div class="saverow"><button class="btn alt" id="jrec" hidden>Speak it</button><span class="rect" id="jrecT"></span><button class="btn" id="jsave">Save entry</button><span class="hint" id="jSaved" aria-live="polite">Saves automatically as you type.</span></div>
+  <button class="chk jt" id="jtick" aria-pressed="false"><span class="box"></span><span class="lab"><b>Count this as today's practice</b></span></button>
   <label for="jq">Search</label>
   <input type="text" id="jq" placeholder="Search your notes" autocomplete="off">
   <div class="acts"><button class="btn alt" id="jexport">Export as Markdown</button><span class="hint" id="jcount" style="align-self:center;margin:0"></span></div>

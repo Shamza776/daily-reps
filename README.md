@@ -9,6 +9,7 @@ A small, installable web app that keeps me consistent while I prepare for AI eng
 It also includes:
 
 - **Hints and reading** for every task: a hint for each build task, a reading list for each week, a nudge for each coding problem and tips on structuring each type of interview answer.
+- **Learned something else**: did background reading or a course instead of the day's task? Say it (voice typing in Chrome and Edge) or type it, then tick it. It counts as practice that day and keeps the streak. You can go back and tick earlier days too. The day's own tasks stay in Catch up.
 - **Catch up**: tasks you don't finish are never lost. They're saved in a Catch up list, and one is suggested each day as optional extra work. Doing one counts as practice that day.
 - **Weekly interview prep**: the Talk task is on the first practice day of each week. Mock is there anytime.
 - **Optional quiz with rewards**: a gentle daily nudge of 5 to 10 questions, with no streak to lose. Quick 5, Go for 10, or Keep going with no limit. 290 questions (`js/learn.js`, `js/quizbank.js`, `js/quizbank2.js`), and you never get a repeat while there are unseen ones. Each answer has an Ask Claude button from a bank of 120 questions (`js/learn.js` and `js/quizbank.js`), mixing the current week with review of past mistakes. Missed questions come back at the end of the lesson. You earn XP, combo bonuses, levels, a daily XP goal, a quiz streak, badges and confetti. All of it is worked out from per-day records, so it syncs too.
@@ -18,7 +19,7 @@ It also includes:
 
 ## The plan
 
-60 practice days, from Mon 21 Dec 2026 to Tue 16 Mar 2027. Weekends and chosen days off are rest days and never break the streak:
+60 practice days, from Mon 21 Dec 2026 to Tue 16 Mar 2027. Weekends and chosen days off are rest days and never break the streak (if you learn something on one anyway, it adds a day):
 
 | Week | Theme | Coding pattern |
 |---|---|---|

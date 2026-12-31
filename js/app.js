@@ -36,12 +36,20 @@ const isOff=d=>d.getDay()%6==0||S.off.includes(`${pad(d.getMonth()+1)}-${pad(d.g
 function build(){P=[];let d=parse(S.start),g=0;while(P.length<N&&g++<400){if(!isOff(d))P.push(key(d));d=addD(d,1)}}
 const rec=i=>S.days[P[i]]||{};
 const cnt=i=>{const r=rec(i);return tasksOf(i).filter(k=>r[k]).length};
-// A day counts as practised if you did one of its tasks, or caught up on an older task that day (cu).
-const active=i=>cnt(i)>0||!!rec(i).cu;
+// A day counts as practised if you did one of its tasks, caught up on an older task that day (cu),
+// or ticked "Learned something else" (o) for learning done outside the plan.
+const active=i=>cnt(i)>0||!!rec(i).cu||!!rec(i).o;
 const tk=()=>key(new Date());
-function lastIdx(){const t=tk();let j=-1;P.forEach((k,i)=>{if(k<=t)j=i});return j}
-function streak(){let j=lastIdx();if(j>=0&&P[j]==tk()&&!active(j))j--;let s=0;while(j>=0&&active(j)){s++;j--}return s}
-function best(){let b=0,s=0;for(let i=0;i<=Math.min(lastIdx(),N-1);i++){s=active(i)?s+1:0;b=Math.max(b,s)}return b}
+// Every date from the start of the plan to today. Rest days never break a streak, but add to it if you did something.
+function history(){
+  const t=tk(),out=[];
+  for(let d=parse(S.start);key(d)<=t;d=addD(d,1)){const k=key(d),i=P.indexOf(k),r=S.days[k]||{};out.push({k,rest:i<0,on:i<0?!!(r.cu||r.o):active(i)})}
+  return out;
+}
+function streak(){const t=tk();let s=0;for(const x of history().reverse()){if(x.on)s++;else if(!x.rest&&x.k!=t)break}return s}
+function best(){let b=0,s=0;for(const x of history()){if(x.on)b=Math.max(b,++s);else if(!x.rest)s=0}return b}
+// The date the "Learned something else" card writes to: the day on screen, or today itself on a rest day.
+function noteDay(){const t=tk();return !P.includes(t)&&sel===defSel()?t:P[sel]}
 
 // Catch up: tasks from past practice days that weren't ticked or removed. Nothing gets lost;
 // one is suggested on Today as optional extra work, and doing it also counts as practice today.
@@ -85,7 +93,11 @@ function render(){
   $("talkNote").textContent=p.talk?"":`Interview prep is weekly${nt>0?`, next on ${fmt(parse(P[nt]),{weekday:"long",day:"numeric",month:"short"})}`:""}. You can practise anytime in Mock.`;
   renderCatchup();
   if(window.Quiz)window.Quiz.card();
-  if(document.activeElement!==$("note"))$("note").value=r.note||"";
+  const nd=noteDay(),nr=S.days[nd]||{};
+  if(document.activeElement!==$("note")||$("note").dataset.k!==nd)$("note").value=nr.note||"";
+  if($("note").dataset.k!==nd){$("note").dataset.k=nd;$("noteSaved").textContent="Saves automatically as you type."}
+  $("otherTick").setAttribute("aria-pressed",!!nr.o);$("otherTick").disabled=nd>t;
+  $("otherFor").textContent=nd>t?"you can tick this on the day":nd!==t?`for ${fmt(parse(nd))}`:P.includes(nd)?"counts as today's practice":"optional on a day off";
 
   const first=parse(S.start),last=parse(P[N-1]);
   const lead=(first.getDay()+6)%7;
@@ -93,12 +105,12 @@ function render(){
   for(let i=0;i<lead;i++)h+="<span></span>";
   for(let d=first;d<=last;d=addD(d,1)){
     const k=key(d),i=P.indexOf(k);
-    if(i<0){h+=`<button class="cell rest" disabled aria-label="${fmt(d)} rest day">${d.getDate()}</button>`;continue}
-    const c=cnt(i),tot=tasksOf(i).length,cls=c>=tot?"l3":c||rec(i).cu?"l1":(k<t?"miss":"");
-    h+=`<button class="cell ${cls}${k==t?" today":""}${i==sel?" sel":""}" data-i="${i}" aria-label="${fmt(d)}, day ${i+1}, ${c} of ${tot} done">${d.getDate()}</button>`;
+    if(i<0){const o=S.days[k]||{},did=o.o||o.cu;h+=`<button class="cell ${did?"l1":"rest"}${k==t?" today":""}" disabled aria-label="${fmt(d)} rest day${did?", practised":""}">${d.getDate()}</button>`;continue}
+    const c=cnt(i),tot=tasksOf(i).length,cls=c>=tot?"l3":active(i)?"l1":(k<t?"miss":"");
+    h+=`<button class="cell ${cls}${k==t?" today":""}${i==sel?" sel":""}" data-i="${i}" aria-label="${fmt(d)}, day ${i+1}, ${c} of ${tot} done${rec(i).o?", learned something else":""}">${d.getDate()}</button>`;
   }
   $("cal").innerHTML=h;
-  let dd=0,tt=0;P.forEach((_,i)=>{const c=cnt(i);if(active(i))dd++;tt+=c});
+  let dd=0,tt=0;P.forEach((_,i)=>{const c=cnt(i);if(active(i))dd++;tt+=c});dd+=history().filter(x=>x.rest&&x.on).length;
   $("s-days").textContent=dd;$("s-tasks").textContent=tt;$("s-best").textContent=best();
 
   let ph="";
@@ -161,8 +173,14 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-ask]");if(
 // Notes save as you type; the "Saved" line confirms it.
 let savedT=null;
 function saved(id){const el=$(id);el.textContent="Saving…";clearTimeout(savedT);savedT=setTimeout(()=>{el.textContent=`Saved ${new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}. It's in your Journal.`},400)}
-$("note").addEventListener("input",()=>{setDay(P[sel],{note:$("note").value});saved("noteSaved")});
-$("noteSave").addEventListener("click",()=>{setDay(P[sel],{note:$("note").value});saved("noteSaved")});
+// They write to the day the box was showing (dataset.k), even if midnight has passed since.
+const saveNote=()=>{setDay($("note").dataset.k,{note:$("note").value});saved("noteSaved")};
+$("note").addEventListener("input",()=>{if(stopVoice)stopVoice();saveNote()});
+$("noteSave").addEventListener("click",()=>{if(stopVoice)stopVoice();saveNote()});
+// Learning outside the plan: ticking it counts the day, with or without a note.
+$("otherTick").addEventListener("click",()=>{const k=$("note").dataset.k,on=!(S.days[k]||{}).o;setDay(k,{o:on});render();$("noteSaved").textContent=on?"Ticked. This day counts.":"Unticked."});
+$("jtick").addEventListener("click",()=>{const k=tk(),on=!(S.days[k]||{}).o;setDay(k,{o:on});render();renderJournal();$("jSaved").textContent=on?"Ticked. Today counts.":"Unticked."});
+for(const id of["prev","next","cal"])$(id).addEventListener("click",()=>{if(stopVoice)stopVoice()});
 $("prev").addEventListener("click",()=>{if(sel>0){sel--;render()}});
 $("next").addEventListener("click",()=>{if(sel<N-1){sel++;render()}});
 $("cal").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b){sel=+b.dataset.i;render()}});
@@ -214,57 +232,90 @@ $("doneQ").addEventListener("click",()=>{
   setDay(P[ti],{q:true,ans:$("ans").value.slice(0,4000)});render();$("askHint").textContent="This week's Talk task is ticked off.";
 });
 
-// Voice answers: the browser's speech recognition types what you say into the answer box.
+// Voice typing: the browser's speech recognition types what you say. Used by Mock, Today and the Journal.
 // Chrome and Edge support it (audio is processed by the browser's speech service). Elsewhere the button stays hidden.
-{
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  const btn=$("rec"),tm=$("recT");
-  if(!SR){$("recNote").textContent="Voice typing isn't available in this browser. Try Chrome, or use your keyboard's microphone button."}
-  else{
-    btn.hidden=false;
-    let rec=null,on=false,t0=0,tick=null,base="";
-    const stop=()=>{on=false;if(rec)rec.stop();clearInterval(tick);btn.textContent="Record answer";btn.classList.remove("live");try{localStorage.setItem("reps-ans",$("ans").value)}catch(e){}};
-    const startOne=()=>{
-      rec=new SR();rec.lang=navigator.language||"en-US";rec.continuous=true;rec.interimResults=true;
-      base=$("ans").value;if(base&&!/\s$/.test(base))base+=" ";
-      rec.onresult=e=>{let fin="",tmp="";for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=x;else tmp+=x}
-        if(fin){base+=fin.trim()+" "}$("ans").value=base+tmp};
-      rec.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){$("recNote").textContent="Microphone access was blocked. Allow it in your browser's site settings to record.";stop()}};
-      rec.onend=()=>{if(on)startOne()};  // Chrome stops after a pause; keep going until you press Stop.
-      rec.start();
+// begin() returns {el, text, write}: the box, the text so far, and a function that shows and saves the new text.
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let stopVoice=null;  // stops whichever recording is running; only one runs at a time
+function voice({btn,time,note,label,begin,done}){
+  if(!SR){note.textContent="Voice typing isn't available in this browser. Try Chrome, or use your keyboard's microphone button.";return}
+  btn.hidden=false;
+  let rec=null,on=false,tick=null,out=null,text="",quiet=0;
+  // Pressing Stop waits for the last words; anything else (typing, changing day) drops them, so they can't overwrite your edits.
+  const stop=(why,drop)=>{
+    if(!on)return;
+    on=false;stopVoice=null;clearInterval(tick);btn.textContent=label;btn.classList.remove("live");
+    try{drop?rec.abort():rec.stop()}catch(e){}
+    if(why)note.textContent=why;else if(done)done(text);
+  };
+  const session=()=>{
+    const base=text&&!/\s$/.test(text)?text+" ":text;
+    let heard=false;
+    rec=new SR();rec.lang=navigator.language||"en-US";rec.continuous=true;rec.interimResults=true;
+    rec.onresult=e=>{
+      // Rebuild this session's words from all results each time. Chrome on Android repeats the
+      // earlier words inside later results, so a result that extends what we have replaces it.
+      let said="";
+      for(let i=0;i<e.results.length;i++){
+        const x=e.results[i][0].transcript.trim();if(!x)continue;
+        said=!said||x.toLowerCase().startsWith(said.toLowerCase())?x:said+" "+x;
+      }
+      if(!said||(!on&&out.el.value!==text))return;
+      heard=true;text=base+said;out.write(text);
     };
-    btn.addEventListener("click",()=>{
-      if(on){stop();return}
-      on=true;t0=Date.now();btn.textContent="Stop";btn.classList.add("live");startOne();
-      tm.textContent="0:00";clearInterval(tick);tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);tm.textContent=`${Math.floor(s/60)}:${pad(s%60)}`},500);
-    });
-  }
+    rec.onerror=e=>{
+      if(e.error==="not-allowed"||e.error==="service-not-allowed")stop("Microphone access was blocked. Allow it in your browser's site settings to record.");
+      else if(e.error==="network")stop("Voice typing needs an internet connection. What you've said so far is kept, and you can type the rest.");
+      else if(e.error==="audio-capture")stop("No microphone was found. You can type instead.");
+    };
+    // Chrome stops after a pause; keep going until you press Stop, or after a few silent rounds.
+    rec.onend=()=>{if(!on)return;quiet=heard?0:quiet+1;if(quiet>=4)stop();else session()};
+    try{rec.start()}catch(e){stop("Couldn't start recording. Try again, or type instead.")}
+  };
+  btn.addEventListener("click",()=>{
+    if(on){stop();return}
+    if(stopVoice)stopVoice();
+    out=begin();text=out.text;quiet=0;on=true;stopVoice=()=>stop("",true);
+    const t0=Date.now();btn.textContent="Stop";btn.classList.add("live");time.textContent="0:00";
+    tick=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);time.textContent=`${Math.floor(s/60)}:${pad(s%60)}`},500);
+    session();
+  });
 }
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&stopVoice)stopVoice()});
+voice({btn:$("rec"),time:$("recT"),note:$("recNote"),label:"Record answer",
+  begin:()=>({el:$("ans"),text:$("ans").value,write:v=>{$("ans").value=v;try{localStorage.setItem("reps-ans",v)}catch(e){}}})});
+// Speaking into a day's note. The day is fixed when you press the button, so words never land on another day.
+const tickHint=(k,el)=>v=>{if(v.trim()&&!(S.days[k()]||{}).o)el.textContent="Saved to your Journal. Tick it to count the day."};
+voice({btn:$("noteRec"),time:$("noteRecT"),note:$("noteSaved"),label:"Speak it",done:tickHint(()=>noteDay(),$("noteSaved")),
+  begin:()=>{const k=noteDay();return{el:$("note"),text:$("note").value,write:v=>{setDay(k,{note:v});if(noteDay()===k)$("note").value=v}}}});
+voice({btn:$("jrec"),time:$("jrecT"),note:$("jSaved"),label:"Speak it",done:tickHint(tk,$("jSaved")),
+  begin:()=>{const k=tk();return{el:$("jnote"),text:$("jnote").value,write:v=>{setDay(k,{note:v});if(tk()===k)$("jnote").value=v}}}});
 
 // Journal: every day's note in one place, with search and Markdown export.
 // Entries come from every dated record, so notes written on weekends and days off show up too.
-const entries=()=>Object.keys(S.days).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)).sort().map(k=>({k,i:P.indexOf(k),r:S.days[k]})).filter(x=>x.r.note||x.r.ans);
+const entries=()=>Object.keys(S.days).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)).sort().map(k=>({k,i:P.indexOf(k),r:S.days[k]})).filter(x=>x.r.note||x.r.ans||x.r.o);
 const label=(k,i)=>i>=0?`Day ${i+1} · ${plan(i).wk}`:"Day off";
 function renderJournal(){
   if(!P.length)build();
   const f=$("jq").value.trim().toLowerCase();
   if(document.activeElement!==$("jnote"))$("jnote").value=(S.days[tk()]||{}).note||"";
+  $("jtick").setAttribute("aria-pressed",!!(S.days[tk()]||{}).o);
   const items=entries().reverse();
   const shown=items.filter(x=>!f||((x.r.note||"")+" "+(x.r.ans||"")).toLowerCase().includes(f));
   $("jcount").textContent=items.length?`${items.length} ${items.length==1?"entry":"entries"}`:"";
-  $("jlist").innerHTML=shown.length?shown.map(({k,i,r})=>`<button class="entry" data-i="${i}"><small>${esc(fmt(parse(k),{weekday:"short",day:"numeric",month:"short"}))} · ${esc(label(k,i))}</small>${r.note?`<p>${esc(r.note)}</p>`:""}${r.ans?`<p class="ansq"><b>Interview answer:</b> ${esc(r.ans.length>240?r.ans.slice(0,240)+"…":r.ans)}</p>`:""}</button>`).join("")
-    :`<p class="hint">${items.length?"No entries match your search.":"Nothing yet. Write a line in \"One thing I learned\" on the Today tab and it shows up here."}</p>`;
+  $("jlist").innerHTML=shown.length?shown.map(({k,i,r})=>`<button class="entry" data-i="${i}"><small>${esc(fmt(parse(k),{weekday:"short",day:"numeric",month:"short"}))} · ${esc(label(k,i))}${r.o?" · ✓ Learned something else":""}</small>${r.note?`<p>${esc(r.note)}</p>`:""}${r.ans?`<p class="ansq"><b>Interview answer:</b> ${esc(r.ans.length>240?r.ans.slice(0,240)+"…":r.ans)}</p>`:""}</button>`).join("")
+    :`<p class="hint">${items.length?"No entries match your search.":"Nothing yet. Speak or write a line in \"Learned something else\" on the Today tab and it shows up here."}</p>`;
 }
 $("jq").addEventListener("input",renderJournal);
 $("jlist").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b&&+b.dataset.i>=0){sel=+b.dataset.i;location.hash="today";render();scrollTo(0,0)}});
-// Write today's entry straight from the Journal tab (the same note as "One thing I learned" on Today).
-function saveJ(){const t=tk();S.days[t]={...(S.days[t]||{}),note:$("jnote").value,t:Date.now()};save();saved("jSaved");renderJournal()}
-$("jnote").addEventListener("input",()=>{const t=tk();S.days[t]={...(S.days[t]||{}),note:$("jnote").value,t:Date.now()};save();saved("jSaved")});
+// Write today's entry straight from the Journal tab (the same note as "Learned something else" on Today).
+function saveJ(){if(stopVoice)stopVoice();const t=tk();S.days[t]={...(S.days[t]||{}),note:$("jnote").value,t:Date.now()};save();saved("jSaved");renderJournal()}
+$("jnote").addEventListener("input",()=>{if(stopVoice)stopVoice();const t=tk();S.days[t]={...(S.days[t]||{}),note:$("jnote").value,t:Date.now()};save();saved("jSaved")});
 $("jnote").addEventListener("blur",renderJournal);
 $("jsave").addEventListener("click",saveJ);
 $("jexport").addEventListener("click",()=>{
   const md=["# Daily reps journal",""].concat(entries().map(({k,i,r})=>
-    `## ${fmt(parse(k),{weekday:"long",day:"numeric",month:"long",year:"numeric"})}\n_${label(k,i)}_\n\n${r.note||""}${r.ans?`\n\n**Interview answer**${i>=0?` (${plan(i).q[1]})`:""}\n\n${r.ans}`:""}\n`)).join("\n");
+    `## ${fmt(parse(k),{weekday:"long",day:"numeric",month:"long",year:"numeric"})}\n_${label(k,i)}${r.o?" · Learned something else":""}_\n\n${r.note||""}${r.ans?`\n\n**Interview answer**${i>=0?` (${plan(i).q[1]})`:""}\n\n${r.ans}`:""}\n`)).join("\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([md],{type:"text/markdown"}));a.download=`daily-reps-journal-${tk()}.md`;a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 });
@@ -274,7 +325,8 @@ const VIEWS=["today","plan","mock","journal"];
 function route(){
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"today";
   for(const x of VIEWS)$("v-"+x).hidden=x!==v;
-  if(v==="journal")renderJournal();
+  if(stopVoice)stopVoice();
+  if(v==="journal")renderJournal();else if(sel!=null)render();
   document.querySelectorAll(".tabs a").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
 }
 addEventListener("hashchange",route);
